@@ -260,6 +260,19 @@ public static class ReportExporter
             sb.AppendLine($"<p><strong>{(ar ? "البديل الموصى به اقتصادياً:" : "Economically Recommended Alternative:")}</strong> {E(lc.RecommendedAlternative)} ({(ar ? "وفر صافي" : "NPV Savings")}: <strong>${lc.NpvSavings:N0}</strong>)</p>");
         }
 
+        if (p.GeogridResult is { } gg)
+        {
+            sb.AppendLine($"<h2>{(ar ? "8. تصميم التسليح بالجيوجريد (NAUE: رصف مرن AASHTO · غير مرصوف Giroud-Han · قدرة التحمل Ev2)" : "8. Geogrid Stabilization Design (NAUE: Paved AASHTO · Unpaved Modified Giroud-Han · Bearing & Ev2)")}</h2>");
+            sb.AppendLine($"<p><strong>{(ar ? "المنتج المستخدم:" : "Geogrid Product:")}</strong> {E(gg.ProductUsed)}</p>");
+            sb.AppendLine("<table>");
+            sb.AppendLine($"<tr><th>{(ar ? "التحليل" : "Module")}</th><th>{(ar ? "بدون تسليح (Unreinforced)" : "Unreinforced")}</th><th>{(ar ? "بتسليح الجيوجريد (Reinforced)" : "Geogrid-Reinforced")}</th><th>{(ar ? "الوفر / التحسن" : "Benefit / Status")}</th></tr>");
+            sb.AppendLine($"<tr><td>{(ar ? "أساس الطريق المرصوف (AASHTO 93)" : "Paved Road Base (AASHTO 93)")}</td><td>{gg.PavedUnreinforcedBaseMm:F0} mm</td><td><strong>{gg.PavedReinforcedBaseMm:F0} mm</strong></td><td>BCR = -{gg.PavedBaseReductionPct:F1}% ({gg.PavedAggregateSavedM3PerKm:F0} m³/lane-km)</td></tr>");
+            sb.AppendLine($"<tr><td>{(ar ? "طريق غير مرصوف (Modified Giroud-Han 2004)" : "Unpaved Road (Modified Giroud-Han 2004)")}</td><td>{gg.UnpavedUnreinforcedMm:F0} mm</td><td><strong>{gg.UnpavedReinforcedMm:F0} mm</strong></td><td>-{gg.UnpavedSavingsMm:F0} mm ({gg.UnpavedSavingsPct:F1}%)</td></tr>");
+            sb.AppendLine($"<tr><td>{(ar ? "قدرة التحمل ومعامل الأمان (FS)" : "Subgrade Bearing Capacity (FS)")}</td><td>FS = {gg.SafetyFactorUnreinf:F2} ({gg.StressAtSubgradeUnreinfKpa:F0} kPa)</td><td><strong>FS = {gg.SafetyFactorReinf:F2}</strong> ({gg.StressAtSubgradeReinfKpa:F0} kPa)</td><td>{(gg.BearingPass ? "<span class='badge-pass'>PASS</span>" : "<span class='badge-fail'>FAIL</span>")}</td></tr>");
+            sb.AppendLine($"<tr><td>{(ar ? "معامل اللوح السطحي Ev2" : "Surface Plate Modulus Ev2")}</td><td>{gg.SurfaceEv2UnreinfMpa:F0} MPa</td><td><strong>{gg.SurfaceEv2ReinfMpa:F0} MPa</strong></td><td>{(gg.Ev2Pass ? "<span class='badge-pass'>PASS</span>" : "<span class='badge-fail'>FAIL</span>")}</td></tr>");
+            sb.AppendLine("</table>");
+        }
+
         // ===== SIGN-OFF BLOCK =====
         sb.AppendLine("<div class='signoff'>");
         sb.AppendLine($"<h2>{(ar ? "الاعتماد والتوقيعات" : "Approval & Sign-Off")}</h2>");

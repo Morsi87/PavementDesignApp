@@ -444,6 +444,82 @@ public class AxleLoadResult
     public List<string> Notes { get; set; } = new();
 }
 
+public class GeogridInputs : INotifyPropertyChanged
+{
+    private string _geogridProduct = "Secugrid 30/30 Q1 (J = 0.48 m·N/°)";
+    // 1. PavedRoad (AASHTO 1993)
+    private double _layerCoeffRatioLcr = 1.35;       // Base LCR (1.20 - 1.50 typical for Secugrid)
+    private double _trafficBenefitRatioTbr = 3.0;    // TBR (2.0 - 4.5)
+    private double _acThicknessMm = 100.0;           // Paved AC thickness (mm)
+
+    // 2. UnpavedRoad (Modified Giroud-Han 2004)
+    private double _subgradeCbr = 2.5;               // Soft subgrade CBR (%)
+    private double _baseCbr = 80.0;                  // Crushed aggregate base CBR (%)
+    private double _wheelLoadKn = 40.0;              // Single/dual wheel load P (kN, half of 80 kN axle)
+    private double _tirePressureKpa = 550.0;         // Tire contact pressure p (kPa, ~80 psi)
+    private double _allowableRutDepthMm = 75.0;      // Allowable surface rut depth s (mm)
+    private double _unpavedPassesN = 10000;          // Equivalent axle passes N
+    private double _apertureStabilityJ = 0.48;       // Geogrid aperture stability modulus J (m·N/°)
+
+    // 3. Bearing Capacity & Ev2 Check
+    private double _platformThicknessMm = 350.0;     // Proposed aggregate thickness h (mm)
+    private double _targetSafetyFactor = 1.5;        // Min required FS
+    private double _targetEv2Mpa = 100.0;            // Target plate load modulus Ev2 (MPa)
+
+    public string GeogridProduct { get => _geogridProduct; set { _geogridProduct = value; OnPropertyChanged(); } }
+    public double LayerCoeffRatioLcr { get => _layerCoeffRatioLcr; set { _layerCoeffRatioLcr = value; OnPropertyChanged(); } }
+    public double TrafficBenefitRatioTbr { get => _trafficBenefitRatioTbr; set { _trafficBenefitRatioTbr = value; OnPropertyChanged(); } }
+    public double AcThicknessMm { get => _acThicknessMm; set { _acThicknessMm = value; OnPropertyChanged(); } }
+    public double SubgradeCbr { get => _subgradeCbr; set { _subgradeCbr = value; OnPropertyChanged(); } }
+    public double BaseCbr { get => _baseCbr; set { _baseCbr = value; OnPropertyChanged(); } }
+    public double WheelLoadKn { get => _wheelLoadKn; set { _wheelLoadKn = value; OnPropertyChanged(); } }
+    public double TirePressureKpa { get => _tirePressureKpa; set { _tirePressureKpa = value; OnPropertyChanged(); } }
+    public double AllowableRutDepthMm { get => _allowableRutDepthMm; set { _allowableRutDepthMm = value; OnPropertyChanged(); } }
+    public double UnpavedPassesN { get => _unpavedPassesN; set { _unpavedPassesN = value; OnPropertyChanged(); } }
+    public double ApertureStabilityJ { get => _apertureStabilityJ; set { _apertureStabilityJ = value; OnPropertyChanged(); } }
+    public double PlatformThicknessMm { get => _platformThicknessMm; set { _platformThicknessMm = value; OnPropertyChanged(); } }
+    public double TargetSafetyFactor { get => _targetSafetyFactor; set { _targetSafetyFactor = value; OnPropertyChanged(); } }
+    public double TargetEv2Mpa { get => _targetEv2Mpa; set { _targetEv2Mpa = value; OnPropertyChanged(); } }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    protected void OnPropertyChanged([CallerMemberName] string? name = null)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+}
+
+public class GeogridResult
+{
+    public string ProductUsed { get; set; } = "";
+
+    // 1. PavedRoad — AASHTO 1993
+    public double PavedRequiredSN { get; set; }
+    public double PavedUnreinforcedBaseMm { get; set; }
+    public double PavedReinforcedBaseMm { get; set; }
+    public double PavedBaseReductionPct { get; set; }
+    public double PavedAggregateSavedM3PerKm { get; set; }
+    public double PavedExtendedLifeESAL { get; set; }
+
+    // 2. UnpavedRoad — Modified Giroud-Han (2004)
+    public double SubgradeCuKpa { get; set; }
+    public double UnpavedUnreinforcedMm { get; set; }
+    public double UnpavedReinforcedMm { get; set; }
+    public double UnpavedSavingsMm { get; set; }
+    public double UnpavedSavingsPct { get; set; }
+
+    // 3. Bearing Capacity & Ev2
+    public double StressAtSubgradeUnreinfKpa { get; set; }
+    public double StressAtSubgradeReinfKpa { get; set; }
+    public double UltimateBearingUnreinfKpa { get; set; }
+    public double UltimateBearingReinfKpa { get; set; }
+    public double SafetyFactorUnreinf { get; set; }
+    public double SafetyFactorReinf { get; set; }
+    public double SurfaceEv2UnreinfMpa { get; set; }
+    public double SurfaceEv2ReinfMpa { get; set; }
+    public bool BearingPass { get; set; }
+    public bool Ev2Pass { get; set; }
+
+    public List<string> Notes { get; set; } = new();
+}
+
 public class PavementProject
 {
     public string ProjectName { get; set; } = "New Pavement Design";
@@ -464,6 +540,7 @@ public class PavementProject
     public LccaInputs Lcca { get; set; } = new();
     public Shc308Inputs Shc308 { get; set; } = new();
     public AxleLoadInputs AxleLoad { get; set; } = new();
+    public GeogridInputs Geogrid { get; set; } = new();
 
     public FlexibleResult? FlexibleResult { get; set; }
     public RigidResult? RigidResult { get; set; }
@@ -472,4 +549,5 @@ public class PavementProject
     public LccaResult? LccaResult { get; set; }
     public Shc308Result? Shc308Result { get; set; }
     public AxleLoadResult? AxleLoadResult { get; set; }
+    public GeogridResult? GeogridResult { get; set; }
 }

@@ -15,6 +15,7 @@ public enum ActiveSection
 {
     Shc308,
     AxleLoad,
+    Geogrid,
     Flexible,
     Rigid,
     PcaRigid,
@@ -90,6 +91,7 @@ public class MainViewModel : INotifyPropertyChanged
 
     public bool IsShc308 { get => ActiveSection == ActiveSection.Shc308; set { if (value) ActiveSection = ActiveSection.Shc308; } }
     public bool IsAxleLoad { get => ActiveSection == ActiveSection.AxleLoad; set { if (value) ActiveSection = ActiveSection.AxleLoad; } }
+    public bool IsGeogrid { get => ActiveSection == ActiveSection.Geogrid; set { if (value) ActiveSection = ActiveSection.Geogrid; } }
     public bool IsFlexible { get => ActiveSection == ActiveSection.Flexible; set { if (value) ActiveSection = ActiveSection.Flexible; } }
     public bool IsRigid { get => ActiveSection == ActiveSection.Rigid; set { if (value) ActiveSection = ActiveSection.Rigid; } }
     public bool IsPcaRigid { get => ActiveSection == ActiveSection.PcaRigid; set { if (value) ActiveSection = ActiveSection.PcaRigid; } }
@@ -106,13 +108,14 @@ public class MainViewModel : INotifyPropertyChanged
 
     public Shc308Result? ShcResult => Project.Shc308Result;
     public AxleLoadResult? AxleResult => Project.AxleLoadResult;
+    public GeogridResult? GeogridResult => Project.GeogridResult;
     public FlexibleResult? FlexResult => Project.FlexibleResult;
     public RigidResult? RigidResult => Project.RigidResult;
     public PcaRigidResult? PcaResult => Project.PcaRigidResult;
     public MepdgLiteResult? MepdgResult => Project.MepdgLiteResult;
     public LccaResult? LccaResult => Project.LccaResult;
 
-    public bool HasNoResults => ShcResult == null && AxleResult == null && FlexResult == null && RigidResult == null && PcaResult == null && MepdgResult == null && LccaResult == null;
+    public bool HasNoResults => ShcResult == null && AxleResult == null && GeogridResult == null && FlexResult == null && RigidResult == null && PcaResult == null && MepdgResult == null && LccaResult == null;
 
     private void ToggleLanguage()
     {
@@ -193,12 +196,25 @@ public class MainViewModel : INotifyPropertyChanged
         SnackbarMessageQueue.Enqueue(Loc.IsArabic ? "تم حساب أحمال المحاور ومزامنة W18." : "AxleLoad computed & synced to project W18.");
     }
 
+    public void RunGeogridDesign()
+    {
+        Project.GeogridResult = GeogridEngine.Evaluate(Project.Geogrid, Project.Flexible, Project.Traffic);
+        RefreshResults();
+        ActiveSection = ActiveSection.Results;
+        var g = Project.GeogridResult;
+        StatusMessage = Loc.IsArabic
+            ? $"تم تصميم الجيوجريد — مرصوف: {g.PavedUnreinforcedBaseMm:F0}→{g.PavedReinforcedBaseMm:F0} مم | غير مرصوف GH: {g.UnpavedUnreinforcedMm:F0}→{g.UnpavedReinforcedMm:F0} مم | FS={g.SafetyFactorReinf:F2}, Ev2={g.SurfaceEv2ReinfMpa:F0} MPa."
+            : $"Geogrid complete — Paved base {g.PavedUnreinforcedBaseMm:F0}→{g.PavedReinforcedBaseMm:F0} mm ({g.PavedBaseReductionPct:F0}% BCR) | Unpaved GH {g.UnpavedUnreinforcedMm:F0}→{g.UnpavedReinforcedMm:F0} mm | FS={g.SafetyFactorReinf:F2}, Ev2={g.SurfaceEv2ReinfMpa:F0} MPa.";
+        SnackbarMessageQueue.Enqueue(Loc.IsArabic ? "تم إكمال تصميم التسليح بالجيوجريد (NAUE)." : "Geogrid / NAUE design computed.");
+    }
+
     public void RunActiveCalculation()
     {
         switch (ActiveSection)
         {
             case ActiveSection.Shc308: RunShc308Design(); break;
             case ActiveSection.AxleLoad: RunAxleLoadCalculation(); break;
+            case ActiveSection.Geogrid: RunGeogridDesign(); break;
             case ActiveSection.Flexible: RunFlexibleDesign(); break;
             case ActiveSection.Rigid: RunRigidDesign(); break;
             case ActiveSection.PcaRigid: RunPcaRigidDesign(); break;
@@ -363,6 +379,7 @@ public class MainViewModel : INotifyPropertyChanged
     {
         OnPropertyChanged(nameof(IsShc308));
         OnPropertyChanged(nameof(IsAxleLoad));
+        OnPropertyChanged(nameof(IsGeogrid));
         OnPropertyChanged(nameof(IsFlexible));
         OnPropertyChanged(nameof(IsRigid));
         OnPropertyChanged(nameof(IsPcaRigid));
@@ -376,6 +393,7 @@ public class MainViewModel : INotifyPropertyChanged
     {
         OnPropertyChanged(nameof(ShcResult));
         OnPropertyChanged(nameof(AxleResult));
+        OnPropertyChanged(nameof(GeogridResult));
         OnPropertyChanged(nameof(FlexResult));
         OnPropertyChanged(nameof(RigidResult));
         OnPropertyChanged(nameof(PcaResult));

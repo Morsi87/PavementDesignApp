@@ -79,6 +79,12 @@
                                          Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
                                          Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
                                          HorizontalContentAlignment="Left" Padding="12,0,0,0" />
+                            <RadioButton Content="{Binding Loc[NavGeogrid]}"
+                                         GroupName="NavSection"
+                                         IsChecked="{Binding IsGeogrid, Mode=TwoWay}"
+                                         Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
+                                         Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
+                                         HorizontalContentAlignment="Left" Padding="12,0,0,0" />
                             <RadioButton Content="{Binding Loc[NavFlexible]}"
                                          GroupName="NavSection"
                                          IsChecked="{Binding IsFlexible, Mode=TwoWay}"
@@ -149,6 +155,9 @@
                     </Grid>
                     <Grid Visibility="{Binding IsAxleLoad, Converter={StaticResource BoolToVisibility}}">
                         <views:AxleLoadView DataContext="{Binding Project.AxleLoad}" />
+                    </Grid>
+                    <Grid Visibility="{Binding IsGeogrid, Converter={StaticResource BoolToVisibility}}">
+                        <views:GeogridView DataContext="{Binding Project.Geogrid}" />
                     </Grid>
                     <Grid Visibility="{Binding IsFlexible, Converter={StaticResource BoolToVisibility}}">
                         <views:FlexibleDesignView DataContext="{Binding Project.Flexible}" />

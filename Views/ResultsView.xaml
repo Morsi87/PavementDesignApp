@@ -108,6 +108,56 @@
                 </md:Card>
             </StackPanel>
 
+            <!-- 0c. NAUE Geogrid Suite Results -->
+            <StackPanel Visibility="{Binding GeogridResult, Converter={StaticResource NullToVisibility}}">
+                <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                    <StackPanel Margin="16">
+                        <TextBlock Text="GEOGRID REINFORCEMENT RESULTS (NAUE: PAVED AASHTO · UNPAVED GIROUD-HAN · BEARING &amp; Ev2)" Style="{StaticResource MaterialDesignHeadline6TextBlock}" Margin="0,0,0,16" TextWrapping="Wrap" />
+
+                        <UniformGrid Columns="4">
+                            <md:Card Margin="0,0,6,0" UniformCornerRadius="6">
+                                <StackPanel Margin="12">
+                                    <TextBlock Text="PAVED BASE (AASHTO)" Style="{StaticResource MaterialDesignCaptionTextBlock}" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                                    <TextBlock Text="{Binding GeogridResult.PavedReinforcedBaseMm, StringFormat='{}{0:F0} mm'}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource PrimaryHueMidBrush}" />
+                                    <TextBlock Text="{Binding GeogridResult.PavedBaseReductionPct, StringFormat='BCR: -{0:F1}% (Unreinf saved)'}" FontSize="11" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                                </StackPanel>
+                            </md:Card>
+                            <md:Card Margin="3,0" UniformCornerRadius="6">
+                                <StackPanel Margin="12">
+                                    <TextBlock Text="UNPAVED (GIROUD-HAN)" Style="{StaticResource MaterialDesignCaptionTextBlock}" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                                    <TextBlock Text="{Binding GeogridResult.UnpavedReinforcedMm, StringFormat='{}{0:F0} mm'}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource SecondaryHueMidBrush}" />
+                                    <TextBlock Text="{Binding GeogridResult.UnpavedSavingsPct, StringFormat='Saved: {0:F1}%'}" FontSize="11" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                                </StackPanel>
+                            </md:Card>
+                            <md:Card Margin="3,0" UniformCornerRadius="6">
+                                <StackPanel Margin="12">
+                                    <TextBlock Text="BEARING SAFETY FACTOR" Style="{StaticResource MaterialDesignCaptionTextBlock}" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                                    <TextBlock Text="{Binding GeogridResult.SafetyFactorReinf, StringFormat='FS = {0:F2}'}" FontSize="22" FontWeight="Bold" />
+                                    <TextBlock Text="{Binding GeogridResult.BearingPass, Converter={StaticResource BoolToStatus}}" FontSize="11" Foreground="{DynamicResource SecondaryHueMidBrush}" />
+                                </StackPanel>
+                            </md:Card>
+                            <md:Card Margin="6,0,0,0" UniformCornerRadius="6">
+                                <StackPanel Margin="12">
+                                    <TextBlock Text="PLATE MODULUS Ev2" Style="{StaticResource MaterialDesignCaptionTextBlock}" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                                    <TextBlock Text="{Binding GeogridResult.SurfaceEv2ReinfMpa, StringFormat='{}{0:F0} MPa'}" FontSize="22" FontWeight="Bold" />
+                                    <TextBlock Text="{Binding GeogridResult.Ev2Pass, Converter={StaticResource BoolToStatus}}" FontSize="11" Foreground="{DynamicResource SecondaryHueMidBrush}" />
+                                </StackPanel>
+                            </md:Card>
+                        </UniformGrid>
+
+                        <Expander Header="Geogrid Calculation Notes (Unreinforced vs. Reinforced)" Margin="0,12,0,0" IsExpanded="True">
+                            <ItemsControl ItemsSource="{Binding GeogridResult.Notes}" Margin="0,8,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" Margin="4,0,0,4" FontSize="12" TextWrapping="Wrap" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Expander>
+                    </StackPanel>
+                </md:Card>
+            </StackPanel>
+
             <!-- 1. AASHTO 93 Flexible Results -->
             <StackPanel Visibility="{Binding FlexResult, Converter={StaticResource NullToVisibility}}">
                 <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
