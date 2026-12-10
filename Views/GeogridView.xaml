@@ -19,7 +19,7 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <ComboBox Grid.Column="0" x:Name="ProductCombo" Margin="0,0,8,0"
-                                  md:HintAssist.Hint="Geogrid Product (Secugrid / Combigrid)"
+                                  md:HintAssist.Hint="Geosynthetic Reinforcement Grade (Biaxial / Geocomposite)"
                                   Style="{StaticResource MaterialDesignFloatingHintComboBox}"
                                   SelectedItem="{Binding GeogridProduct, Mode=TwoWay}"
                                   SelectionChanged="ProductCombo_SelectionChanged" />
@@ -35,7 +35,7 @@
                 </StackPanel>
             </md:Card>
 
-            <!-- 1. NAUE PavedRoad — AASHTO 1993 -->
+            <!-- 1. Paved Road — AASHTO 1993 -->
             <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
                 <StackPanel Margin="16">
                     <TextBlock Text="{Binding [GeogridPavedCard], Source={x:Static svc:LocalizationService.Instance}}"
@@ -62,7 +62,7 @@
                 </StackPanel>
             </md:Card>
 
-            <!-- 2. NAUE UnpavedRoad — Modified Giroud-Han (2004) -->
+            <!-- 2. Unpaved Road — Modified Giroud-Han (2004) -->
             <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
                 <StackPanel Margin="16">
                     <TextBlock Text="{Binding [GeogridUnpavedCard], Source={x:Static svc:LocalizationService.Instance}}"

@@ -4,7 +4,7 @@
              xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes">
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
         <StackPanel>
-            <TextBlock Text="PCA / STREETPAVE RIGID PAVEMENT INPUTS" Style="{StaticResource MaterialDesignHeadline6TextBlock}" Margin="0,0,0,16" />
+            <TextBlock Text="PCA (1984) — RIGID PAVEMENT FATIGUE &amp; EROSION INPUTS" Style="{StaticResource MaterialDesignHeadline6TextBlock}" Margin="0,0,0,16" />
 
             <!-- Concrete & Subgrade -->
             <md:Card Margin="0,0,0,16" UniformCornerRadius="8">

@@ -33,6 +33,7 @@ namespace PavementDesignApp.Views
         {
             if (e.PropertyName is nameof(MainViewModel.ActiveSection)
                 or nameof(MainViewModel.ShcResult)
+                or nameof(MainViewModel.OverlayResult)
                 or nameof(MainViewModel.FlexResult)
                 or nameof(MainViewModel.RigidResult)
                 or nameof(MainViewModel.PcaResult)
@@ -58,6 +59,9 @@ namespace PavementDesignApp.Views
             {
                 case ActiveSection.Shc308:
                     DrawFlexibleSchematic(ar, isShc: true);
+                    break;
+                case ActiveSection.Overlay:
+                    DrawOverlaySchematic(ar);
                     break;
                 case ActiveSection.Flexible:
                     DrawFlexibleSchematic(ar, isShc: false);
@@ -253,7 +257,7 @@ namespace PavementDesignApp.Views
             double h0 = g?.UnpavedUnreinforcedMm ?? 300;
             double hg = g?.UnpavedReinforcedMm ?? 180;
 
-            DiagramTitle.Text = ar ? "مقارنة التوزيع الإجهادي بالجيوجريد (NAUE)" : "GEOGRID LOAD-SPREAD COMPARISON (NAUE)";
+            DiagramTitle.Text = ar ? "مقارنة التوزيع الإجهادي بالجيوجريد" : "GEOGRID LOAD-SPREAD COMPARISON";
             FormulaTitle.Text = ar ? "تأثير التشابك الجانبي (Modified Giroud-Han)" : "LATERAL CONFINEMENT & LOAD SPREAD";
             FormulaText.Text = "Unreinf: α ≈ 29° (Nc=3.14)  vs.  Geogrid: α ≈ 38° (Nc=5.71, J)";
             SummaryText.Text = g != null
@@ -271,7 +275,7 @@ namespace PavementDesignApp.Views
             DrawText(52, 268, "α ≈ 29° (High σ)", 10, Colors.White, true);
 
             // Right: Geogrid-Reinforced
-            DrawText(224, 16, ar ? "مسلح بالجيوجريد (Secugrid)" : "GEOGRID-REINFORCED", 11, Color.FromRgb(15, 118, 110), true);
+            DrawText(224, 16, ar ? "مسلح بالجيوجريد (Biaxial Geogrid)" : "GEOGRID-REINFORCED", 11, Color.FromRgb(15, 118, 110), true);
             DrawWheelLoad(295, 38, "P");
             DrawBox(215, 92, 160, 92, Color.FromRgb(217, 155, 90), Color.FromRgb(120, 53, 15));
             DrawLine(280, 92, 222, 184, Color.FromRgb(15, 118, 110), 2.2, dashed: true);
@@ -280,7 +284,7 @@ namespace PavementDesignApp.Views
 
             // Geogrid layer line (bright teal dashed thick)
             DrawLine(215, 184, 375, 184, Color.FromRgb(20, 184, 166), 5, dashed: true);
-            DrawText(235, 190, "Secugrid® Geogrid", 10, Color.FromRgb(15, 118, 110), true);
+            DrawText(235, 190, "Biaxial Geogrid Layer", 10, Color.FromRgb(15, 118, 110), true);
 
             DrawBox(215, 208, 160, 119, Color.FromRgb(148, 82, 46), Color.FromRgb(92, 45, 22));
             DrawText(240, 258, "α ≈ 38° (Low σ)", 10, Colors.White, true);
@@ -368,7 +372,7 @@ namespace PavementDesignApp.Views
         {
             var lc = _vm!.LccaResult;
             DiagramTitle.Text = ar ? "مقارنة تكلفة دورة الحياة (NPV)" : "LCCA — LIFE-CYCLE NPV COMPARISON";
-            FormulaTitle.Text = ar ? "معادلة صافي القيمة الحالية" : "NET PRESENT VALUE (FHWA REALCOST)";
+            FormulaTitle.Text = ar ? "معادلة صافي القيمة الحالية" : "NET PRESENT VALUE (DETERMINISTIC LCCA)";
             FormulaText.Text = "NPV = Initial + Σ Rehab/(1+i)^t + Maint·(P/A) - Salvage/(1+i)^N";
             SummaryText.Text = lc != null
                 ? $"Winner: {lc.RecommendedAlternative} (Saves ${lc.NpvSavings:N0} NPV)"
@@ -383,6 +387,52 @@ namespace PavementDesignApp.Views
 
             DrawText(45, 160, ar ? "الرصف الصلب (Rigid NPV)" : "Rigid Pavement NPV", 11.5, Color.FromRgb(15, 118, 110), true);
             DrawMiniBar(45, 186, rigidNpv / max * 290, $"${rigidNpv:N0}", Color.FromRgb(20, 184, 166));
+        }
+
+        // 8. AASHTO 1993 Mill & Structural Overlay Schematic
+        private void DrawOverlaySchematic(bool ar)
+        {
+            var o = _vm!.OverlayResult;
+            var u = UnitSystemService.Instance;
+            double olMm = o?.RequiredOverlayMm ?? 80;
+            double millMm = o?.MillingDepthMm ?? 50;
+            double remAcMm = o?.RemainingExistingAcMm ?? 70;
+
+            DiagramTitle.Text = ar ? "مخطط الكشط وإعادة التأهيل (Mill & Overlay)" : "AASHTO 1993 MILL & OVERLAY SCHEMATIC";
+            FormulaTitle.Text = ar ? "معادلة طبقة إعادة التأهيل" : "OVERLAY DEFICIENCY EQUATION";
+            FormulaText.Text = "SN_ol = SN_f - SN_eff   |   D_ol = SN_ol / a_ol";
+            SummaryText.Text = o != null
+                ? $"Mill {u.FormatLenShortFromMm(millMm)} + New HMA {u.FormatLenFromMm(olMm)} | SN_eff={o.ExistingEffectiveSN:F2} → Final {o.FinalProvidedSN:F2} ≥ {o.FutureRequiredSN:F2}"
+                : (ar ? "يحسب سماكة الأسفلت الجديدة بعد كشط السطح التالف." : "Calculates new structural HMA overlay after milling damaged surface.");
+
+            DrawWheelLoad(200, 28, "Future W18");
+            double x = 50, w = 265, y = 84;
+
+            // New HMA Overlay (vibrant teal/navy)
+            DrawBox(x, y, w, 54, Color.FromRgb(15, 118, 110), Color.FromRgb(17, 94, 89));
+            DrawText(x + 12, y + 10, ar ? "طبقة أسفلت جديدة (New HMA Overlay)" : "NEW HMA STRUCTURAL OVERLAY", 11, Colors.White, true);
+            DrawText(x + 12, y + 29, $"D_ol = {u.FormatLenFromMm(olMm)} (a_ol = 0.44)", 10, Color.FromRgb(204, 251, 241));
+            DrawDimension(x + w + 10, y, y + 54, u.FormatLenShortFromMm(olMm));
+            y += 54;
+
+            // Milling interface callout line
+            DrawLine(x, y, x + w, y, Color.FromRgb(239, 68, 68), 2.5, dashed: true);
+            DrawText(x + 12, y + 4, ar ? $"✂ منسوب الكشط ({millMm:F0} مم) + Tack Coat" : $"✂ Milled Surface ({millMm:F0} mm removed) + Tack Coat", 9.5, Color.FromRgb(220, 38, 38), true);
+            y += 22;
+
+            // Remaining Existing AC
+            DrawBox(x, y, w, 46, Color.FromRgb(71, 85, 105), Color.FromRgb(30, 41, 59));
+            DrawText(x + 12, y + 14, ar ? $"الأسفلت القائم المتبقي — {u.FormatLenShortFromMm(remAcMm)}" : $"Remaining Existing AC — {u.FormatLenShortFromMm(remAcMm)}", 10.5, Colors.White, true);
+            y += 46;
+
+            // Existing Base + Subbase
+            DrawBox(x, y, w, 70, Color.FromRgb(217, 155, 90), Color.FromRgb(120, 53, 15));
+            DrawText(x + 12, y + 26, ar ? "الأساس وما تحت الأساس القائم (SN_eff)" : "Existing Granular Base & Subbase", 10.5, Color.FromRgb(30, 27, 24), true);
+            y += 70;
+
+            // Subgrade
+            DrawBox(x, y, w, 355 - y, Color.FromRgb(148, 82, 46), Color.FromRgb(92, 45, 22));
+            DrawText(x + 12, y + 22, "Existing Subgrade (CBR / Mr)", 10.5, Colors.White, true);
         }
 
         // ===== Drawing Helpers =====

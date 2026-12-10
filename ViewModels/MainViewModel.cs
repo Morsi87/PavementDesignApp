@@ -14,6 +14,7 @@ namespace PavementDesignApp.ViewModels;
 public enum ActiveSection
 {
     Shc308,
+    Overlay,
     AxleLoad,
     Geogrid,
     PaveDesigner,
@@ -95,6 +96,7 @@ public class MainViewModel : INotifyPropertyChanged
     }
 
     public bool IsShc308 { get => ActiveSection == ActiveSection.Shc308; set { if (value) ActiveSection = ActiveSection.Shc308; } }
+    public bool IsOverlay { get => ActiveSection == ActiveSection.Overlay; set { if (value) ActiveSection = ActiveSection.Overlay; } }
     public bool IsAxleLoad { get => ActiveSection == ActiveSection.AxleLoad; set { if (value) ActiveSection = ActiveSection.AxleLoad; } }
     public bool IsGeogrid { get => ActiveSection == ActiveSection.Geogrid; set { if (value) ActiveSection = ActiveSection.Geogrid; } }
     public bool IsPaveDesigner { get => ActiveSection == ActiveSection.PaveDesigner; set { if (value) ActiveSection = ActiveSection.PaveDesigner; } }
@@ -114,6 +116,7 @@ public class MainViewModel : INotifyPropertyChanged
     }
 
     public Shc308Result? ShcResult => Project.Shc308Result;
+    public OverlayResult? OverlayResult => Project.OverlayResult;
     public AxleLoadResult? AxleResult => Project.AxleLoadResult;
     public GeogridResult? GeogridResult => Project.GeogridResult;
     public PavementDesignerResult? PaveDesignerResult => Project.PaveDesignerResult;
@@ -124,7 +127,7 @@ public class MainViewModel : INotifyPropertyChanged
     public MepdgLiteResult? MepdgResult => Project.MepdgLiteResult;
     public LccaResult? LccaResult => Project.LccaResult;
 
-    public bool HasNoResults => ShcResult == null && AxleResult == null && GeogridResult == null && PaveDesignerResult == null && AcpaToolsResult == null && FlexResult == null && RigidResult == null && PcaResult == null && MepdgResult == null && LccaResult == null;
+    public bool HasNoResults => ShcResult == null && OverlayResult == null && AxleResult == null && GeogridResult == null && PaveDesignerResult == null && AcpaToolsResult == null && FlexResult == null && RigidResult == null && PcaResult == null && MepdgResult == null && LccaResult == null;
 
     private void ToggleLanguage()
     {
@@ -250,11 +253,24 @@ public class MainViewModel : INotifyPropertyChanged
         SnackbarMessageQueue.Enqueue(Loc.IsArabic ? "تم حساب أدوات ACPA ومزامنة ESAL." : "ACPA utilities computed & ESAL synced.");
     }
 
+    public void RunOverlayDesign()
+    {
+        Project.OverlayResult = OverlayEngine.Design(Project.Overlay, Project.Traffic);
+        RefreshResults();
+        ActiveSection = ActiveSection.Results;
+        var o = Project.OverlayResult;
+        StatusMessage = Loc.IsArabic
+            ? $"إعادة التأهيل — كشط {o.MillingDepthMm:F0} مم + طبقة أسفلت جديدة {o.RequiredOverlayMm:F0} مم (SN_eff={o.ExistingEffectiveSN:F2} → SN={o.FinalProvidedSN:F2} ≥ {o.FutureRequiredSN:F2})."
+            : $"Overlay complete — Mill {o.MillingDepthMm:F0} mm + New HMA {o.RequiredOverlayMm:F0} mm ({o.RequiredOverlayIn:F1}\") | SN_eff={o.ExistingEffectiveSN:F2} → Final SN={o.FinalProvidedSN:F2} ≥ {o.FutureRequiredSN:F2}.";
+        SnackbarMessageQueue.Enqueue(Loc.IsArabic ? "تم حساب طبقة إعادة التأهيل (Overlay)." : "Overlay rehabilitation design computed.");
+    }
+
     public void RunActiveCalculation()
     {
         switch (ActiveSection)
         {
             case ActiveSection.Shc308: RunShc308Design(); break;
+            case ActiveSection.Overlay: RunOverlayDesign(); break;
             case ActiveSection.AxleLoad: RunAxleLoadCalculation(); break;
             case ActiveSection.Geogrid: RunGeogridDesign(); break;
             case ActiveSection.PaveDesigner: RunPavementDesigner(); break;
@@ -422,6 +438,7 @@ public class MainViewModel : INotifyPropertyChanged
     private void RefreshNavigation()
     {
         OnPropertyChanged(nameof(IsShc308));
+        OnPropertyChanged(nameof(IsOverlay));
         OnPropertyChanged(nameof(IsAxleLoad));
         OnPropertyChanged(nameof(IsGeogrid));
         OnPropertyChanged(nameof(IsPaveDesigner));
@@ -438,6 +455,7 @@ public class MainViewModel : INotifyPropertyChanged
     private void RefreshResults()
     {
         OnPropertyChanged(nameof(ShcResult));
+        OnPropertyChanged(nameof(OverlayResult));
         OnPropertyChanged(nameof(AxleResult));
         OnPropertyChanged(nameof(GeogridResult));
         OnPropertyChanged(nameof(PaveDesignerResult));

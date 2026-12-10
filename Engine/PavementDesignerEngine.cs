@@ -68,7 +68,7 @@ public static class PavementDesignerEngine
             ProjectTypeLabel = inp.ProjectType switch
             {
                 PavementDesignerType.ParkingLot_ACI330 => "Parking Lot (ACI 330R-08)",
-                PavementDesignerType.StreetRoad_StreetPave => "Street / Local Road (ACPA StreetPave)",
+                PavementDesignerType.StreetRoad_StreetPave => "Street / Local Road (PCA Fatigue/Erosion)",
                 _ => "Intermodal / Industrial (PCA Heavy Load)"
             }
         };

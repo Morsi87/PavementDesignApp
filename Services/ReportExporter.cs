@@ -290,7 +290,7 @@ table.signoff td {{ height: 24px; }}
         sb.AppendLine("<div class='banner'>");
         sb.AppendLine($"<div class='banner-kicker'>{(ar ? "هندسة الطرق والرصف — مذكرة حسابية فنية" : "HIGHWAY &amp; PAVEMENT ENGINEERING — TECHNICAL CALCULATION SHEET")}</div>");
         sb.AppendLine($"<h1>{E(p.ProjectName)} — {(ar ? "تصميم طبقات الرصف والتحقق الإنشائي" : "Pavement Structural Design &amp; Verification")}</h1>");
-        sb.AppendLine($"<p class='banner-sub'>{(ar ? "تقييم الأحمال المرورية، حساب سماكات الطبقات (SHC 308 / AASHTO 1993 / PCA / NAUE)، والتحقق الميكانيكي التجريبي" : "Traffic ESAL Derivation, Layer Thickness Sizing (SHC 308 / AASHTO 1993 / PCA / NAUE), &amp; Mechanistic-Empirical Check")}</p>");
+        sb.AppendLine($"<p class='banner-sub'>{(ar ? "تقييم الأحمال المرورية، حساب سماكات الطبقات (SHC 308 / AASHTO 1993 / PCA / ACI 330)، والتحقق الميكانيكي التجريبي" : "Traffic ESAL Derivation, Layer Thickness Sizing (SHC 308 / AASHTO 1993 / PCA / ACI 330), &amp; Mechanistic-Empirical Check")}</p>");
         sb.AppendLine("</div>");
 
         // ===== 2. 4-COLUMN METADATA GRID =====
@@ -298,7 +298,7 @@ table.signoff td {{ height: 24px; }}
         sb.AppendLine($"<tr><td class='lbl'>{(ar ? "المشروع" : "Project")}</td><td class='val'><strong>{E(p.ProjectName)}</strong><br/>{E(p.Location)}</td><td class='lbl'>{(ar ? "رقم الوثيقة" : "Doc. Ref.")}</td><td class='val'><strong>{E(docRef)}</strong></td></tr>");
         sb.AppendLine($"<tr><td class='lbl'>{(ar ? "الجهة / المالك" : "Authority / Client")}</td><td class='val'>{E(p.ApprovingAuthority)}</td><td class='lbl'>{(ar ? "المراجعة / التاريخ" : "Revision / Date")}</td><td class='val'>Rev. 00 | {p.DateCreated:dd MMM yyyy}</td></tr>");
         sb.AppendLine($"<tr><td class='lbl'>{(ar ? "المناخ والبيتومين" : "Climate / Binder")}</td><td class='val'>{E(p.Shc308.Region)}</td><td class='lbl'>{(ar ? "الحالة / الوحدات" : "Status / Units")}</td><td class='val'>{(ar ? "للمراجعة والاعتماد" : "Issued for Review")} | {E(u.UnitToggleLabel)}</td></tr>");
-        sb.AppendLine($"<tr><td class='lbl'>{(ar ? "المصمم / المراجع" : "Designer / Reviewer")}</td><td class='val'>{E(string.IsNullOrWhiteSpace(p.Designer) ? "Civil Design Engineer" : p.Designer)} / {E(string.IsNullOrWhiteSpace(p.Reviewer) ? "Senior Reviewer" : p.Reviewer)}</td><td class='lbl'>{(ar ? "الأكواد المرجعية" : "Design Standards")}</td><td class='val'>SHC 308, AASHTO 1993, PCA / ACI 330, MEPDG, NAUE</td></tr>");
+        sb.AppendLine($"<tr><td class='lbl'>{(ar ? "المصمم / المراجع" : "Designer / Reviewer")}</td><td class='val'>{E(string.IsNullOrWhiteSpace(p.Designer) ? "Civil Design Engineer" : p.Designer)} / {E(string.IsNullOrWhiteSpace(p.Reviewer) ? "Senior Reviewer" : p.Reviewer)}</td><td class='lbl'>{(ar ? "الأكواد المرجعية" : "Design Standards")}</td><td class='val'>SHC 308, AASHTO 1993, PCA (1984), ACI 330R / 305R, Giroud-Han (2004), MEPDG</td></tr>");
         sb.AppendLine("</table>");
 
         // ===== 3. EXECUTIVE ENGINEERING VERDICT CALLOUT =====
@@ -372,10 +372,18 @@ table.signoff td {{ height: 24px; }}
             sb.AppendLine("</tbody></table>");
         }
 
+        if (p.OverlayResult is { } ov)
+        {
+            sb.AppendLine($"<h2>{secNum++}. {(ar ? "تصميم طبقات إعادة التأهيل والكشط (AASHTO 1993 Mill & Overlay)" : "AASHTO 1993 Overlay &amp; Rehabilitation Design (SNeff / Mill &amp; Fill)")}</h2>");
+            sb.AppendLine("<table class='data'><thead><tr><th>Future SN_f</th><th>Existing SN_eff</th><th>Milling Depth</th><th>New HMA Overlay</th><th>Final SN</th><th>Strategy</th></tr></thead><tbody>");
+            sb.AppendLine($"<tr><td>{ov.FutureRequiredSN:F2}</td><td>{ov.ExistingEffectiveSN:F2} ({ov.StructuralAdequacyRatioPct:F0}%)</td><td>{ov.MillingDepthMm:F0} mm</td><td><strong>{ov.RequiredOverlayMm:F0} mm ({ov.RequiredOverlayIn:F1}&quot;)</strong></td><td><strong>{ov.FinalProvidedSN:F2}</strong></td><td>{E(ov.StrategyRecommendation)}</td></tr>");
+            sb.AppendLine("</tbody></table>");
+        }
+
         // ===== OPTIONAL ADDITIONAL COMPUTED MODULES =====
         if (p.AxleLoadResult is { } ax && ax.ItemsSnapshot.Count > 0)
         {
-            sb.AppendLine($"<h2>{secNum++}. {(ar ? "تحليل الأسطول المختلط وأحمال المحاور (NAUE AxleLoad)" : "Mixed-Fleet Axle Load Distribution (NAUE AxleLoad)")}</h2>");
+            sb.AppendLine($"<h2>{secNum++}. {(ar ? "تحليل الأسطول المختلط وأحمال المحاور (AASHTO / EU / LCPC)" : "Mixed-Fleet Axle Load Distribution (AASHTO / EU / LCPC)")}</h2>");
             sb.AppendLine("<table class='data'><thead><tr><th>Vehicle / Axle</th><th>Config</th><th>Wheels</th><th>Load (kN / t)</th><th>Passes (N)</th><th>LEF</th><th>Equiv. Passes</th></tr></thead><tbody>");
             foreach (var it in ax.ItemsSnapshot)
                 sb.AppendLine($"<tr><td>{E(it.Description)}</td><td>{it.AxleConfig}</td><td>{it.WheelConfig}</td><td>{it.AxleLoadKn:F1} kN ({it.AxleLoadTons:F1}t)</td><td>{it.Passes:N0}</td><td>{it.LEF:F3}</td><td><strong>{it.EquivalentPasses:N0}</strong></td></tr>");
@@ -401,7 +409,7 @@ table.signoff td {{ height: 24px; }}
 
         if (p.PcaRigidResult is { } pca)
         {
-            sb.AppendLine($"<h2>{secNum++}. PCA / StreetPave Rigid &amp; Westergaard Check</h2>");
+            sb.AppendLine($"<h2>{secNum++}. PCA (1984) Rigid Fatigue, Erosion &amp; Westergaard Check</h2>");
             sb.AppendLine("<table class='data'><thead><tr><th>Slab D</th><th>ℓ (in)</th><th>Westergaard Int / Edge / Corner</th><th>Fatigue %</th><th>Erosion %</th><th>Status</th></tr></thead><tbody>");
             sb.AppendLine($"<tr><td><strong>{pca.SlabThickness * 25.4:F0} mm ({pca.SlabThickness:F1}&quot;)</strong></td><td>{pca.RadiusOfRelativeStiffness:F1}</td><td>{pca.WestergaardInteriorStress:F0} / {pca.WestergaardEdgeStress:F0} / {pca.WestergaardCornerStress:F0} psi</td><td>{pca.FatigueDamagePercent:F1}%</td><td>{pca.ErosionDamagePercent:F1}%</td><td>{(pca.MeetsCriteria ? "<span class='badge-pass'>SAFE</span>" : "<span class='badge-fail'>FAIL</span>")}</td></tr>");
             sb.AppendLine("</tbody></table>");
@@ -417,7 +425,7 @@ table.signoff td {{ height: 24px; }}
 
         if (p.GeogridResult is { } gg)
         {
-            sb.AppendLine($"<h2>{secNum++}. Geogrid Stabilization (NAUE: Paved AASHTO · Unpaved Giroud-Han · Ev2)</h2>");
+            sb.AppendLine($"<h2>{secNum++}. Geosynthetic Stabilization (AASHTO 93 Paved · Modified Giroud-Han 2004 · Bearing &amp; Ev2)</h2>");
             sb.AppendLine("<table class='data'><thead><tr><th>Analysis Module</th><th>Unreinforced</th><th>Geogrid-Reinforced</th><th>Savings / Status</th></tr></thead><tbody>");
             sb.AppendLine($"<tr><td>Paved Road Base (AASHTO 93)</td><td>{gg.PavedUnreinforcedBaseMm:F0} mm</td><td><strong>{gg.PavedReinforcedBaseMm:F0} mm</strong></td><td>BCR -{gg.PavedBaseReductionPct:F1}% ({gg.PavedAggregateSavedM3PerKm:F0} m³/lane-km)</td></tr>");
             sb.AppendLine($"<tr><td>Unpaved Road (Modified Giroud-Han)</td><td>{gg.UnpavedUnreinforcedMm:F0} mm</td><td><strong>{gg.UnpavedReinforcedMm:F0} mm</strong></td><td>-{gg.UnpavedSavingsMm:F0} mm ({gg.UnpavedSavingsPct:F1}%)</td></tr>");
@@ -427,7 +435,7 @@ table.signoff td {{ height: 24px; }}
 
         if (p.AcpaToolsResult is { } acpa)
         {
-            sb.AppendLine($"<h2>{secNum++}. ACPA Field Utilities (ACI 305R Evaporation · Composite k · ESAL)</h2>");
+            sb.AppendLine($"<h2>{secNum++}. Field &amp; Subgrade Utilities (ACI 305R Evaporation · Composite k · ESAL)</h2>");
             sb.AppendLine("<table class='data'><thead><tr><th>Evaporation Rate (ACI 305R)</th><th>Risk Level</th><th>Composite k</th><th>Flex / Rigid ESAL</th></tr></thead><tbody>");
             sb.AppendLine($"<tr><td><strong>{acpa.EvaporationRateKgM2Hr:F2} kg/m²/hr</strong> ({acpa.EvaporationRateLbFt2Hr:F3} lb/ft²/hr)</td><td><strong>{E(acpa.EvaporationRiskLevel)}</strong></td><td>{acpa.CompositeKPci:N0} pci ({acpa.CompositeKMpaPerM:F1} MPa/m)</td><td>{acpa.FlexibleEsalMillions:F2} M / {acpa.RigidEsalMillions:F2} M</td></tr>");
             sb.AppendLine("</tbody></table>");
@@ -435,7 +443,7 @@ table.signoff td {{ height: 24px; }}
 
         if (p.LccaResult is { } lc)
         {
-            sb.AppendLine($"<h2>{secNum++}. Life-Cycle Cost Analysis (LCCA — FHWA RealCost)</h2>");
+            sb.AppendLine($"<h2>{secNum++}. Life-Cycle Cost Analysis (Deterministic NPV / EUAC)</h2>");
             sb.AppendLine("<table class='data'><thead><tr><th>Alternative</th><th>Initial Cost</th><th>Rehab PV</th><th>Maint PV</th><th>Salvage PV</th><th>Total NPV</th><th>EUAC (/yr)</th></tr></thead><tbody>");
             sb.AppendLine($"<tr><td><strong>Flexible Pavement</strong></td><td>${lc.FlexibleInitialCost:N0}</td><td>${lc.FlexibleRehabPV:N0}</td><td>${lc.FlexibleMaintPV:N0}</td><td>-${lc.FlexibleSalvagePV:N0}</td><td><strong>${lc.FlexibleNPV:N0}</strong></td><td>${lc.FlexibleEUAC:N0}</td></tr>");
             sb.AppendLine($"<tr><td><strong>Rigid Pavement</strong></td><td>${lc.RigidInitialCost:N0}</td><td>${lc.RigidRehabPV:N0}</td><td>${lc.RigidMaintPV:N0}</td><td>-${lc.RigidSalvagePV:N0}</td><td><strong>${lc.RigidNPV:N0}</strong></td><td>${lc.RigidEUAC:N0}</td></tr>");

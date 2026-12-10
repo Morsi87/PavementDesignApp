@@ -446,7 +446,7 @@ public class AxleLoadResult
 
 public class GeogridInputs : INotifyPropertyChanged
 {
-    private string _geogridProduct = "Secugrid 30/30 Q1 (J = 0.48 m·N/°)";
+    private string _geogridProduct = "Biaxial Geogrid — Standard (J = 0.48 m·N/°, LCR = 1.35)";
     // 1. PavedRoad (AASHTO 1993)
     private double _layerCoeffRatioLcr = 1.35;       // Base LCR (1.20 - 1.50 typical for Secugrid)
     private double _trafficBenefitRatioTbr = 3.0;    // TBR (2.0 - 4.5)
@@ -654,6 +654,57 @@ public class AcpaToolsResult
     public List<string> Notes { get; set; } = new();
 }
 
+public class OverlayInputs : INotifyPropertyChanged
+{
+    private double _existingAcMm = 120.0;
+    private double _existingAcCoeff = 0.25;          // Fair condition (0.35 good, 0.25 fair, 0.15 poor)
+    private double _existingBaseMm = 200.0;
+    private double _existingBaseCoeff = 0.10;        // Fair/good granular base
+    private double _existingSubbaseMm = 150.0;
+    private double _existingSubbaseCoeff = 0.08;
+    private double _millingDepthMm = 50.0;           // Mill & fill depth (mm)
+    private double _subgradeCbr = 8.0;
+    private double _reliability = 90.0;
+    private double _standardDeviation = 0.45;
+    private double _deltaPsi = 1.7;
+    private double _newOverlayCoeff = 0.44;
+    private string _conditionPreset = "Fair — Moderate Cracking (a1_eff = 0.25)";
+
+    public double ExistingAcMm { get => _existingAcMm; set { _existingAcMm = value; OnPropertyChanged(); } }
+    public double ExistingAcCoeff { get => _existingAcCoeff; set { _existingAcCoeff = value; OnPropertyChanged(); } }
+    public double ExistingBaseMm { get => _existingBaseMm; set { _existingBaseMm = value; OnPropertyChanged(); } }
+    public double ExistingBaseCoeff { get => _existingBaseCoeff; set { _existingBaseCoeff = value; OnPropertyChanged(); } }
+    public double ExistingSubbaseMm { get => _existingSubbaseMm; set { _existingSubbaseMm = value; OnPropertyChanged(); } }
+    public double ExistingSubbaseCoeff { get => _existingSubbaseCoeff; set { _existingSubbaseCoeff = value; OnPropertyChanged(); } }
+    public double MillingDepthMm { get => _millingDepthMm; set { _millingDepthMm = value; OnPropertyChanged(); } }
+    public double SubgradeCbr { get => _subgradeCbr; set { _subgradeCbr = value; OnPropertyChanged(); } }
+    public double Reliability { get => _reliability; set { _reliability = value; OnPropertyChanged(); } }
+    public double StandardDeviation { get => _standardDeviation; set { _standardDeviation = value; OnPropertyChanged(); } }
+    public double DeltaPsi { get => _deltaPsi; set { _deltaPsi = value; OnPropertyChanged(); } }
+    public double NewOverlayCoeff { get => _newOverlayCoeff; set { _newOverlayCoeff = value; OnPropertyChanged(); } }
+    public string ConditionPreset { get => _conditionPreset; set { _conditionPreset = value; OnPropertyChanged(); } }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    protected void OnPropertyChanged([CallerMemberName] string? name = null)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+}
+
+public class OverlayResult
+{
+    public double FutureRequiredSN { get; set; }
+    public double ExistingEffectiveSN { get; set; }
+    public double OverlayRequiredSN { get; set; }
+    public double MillingDepthMm { get; set; }
+    public double RemainingExistingAcMm { get; set; }
+    public double RequiredOverlayMm { get; set; }
+    public double RequiredOverlayIn { get; set; }
+    public double FinalProvidedSN { get; set; }
+    public double StructuralAdequacyRatioPct { get; set; }
+    public string StrategyRecommendation { get; set; } = "";
+    public bool MeetsCriteria { get; set; }
+    public List<string> Notes { get; set; } = new();
+}
+
 public class PavementProject
 {
     public string ProjectName { get; set; } = "New Pavement Design";
@@ -677,6 +728,7 @@ public class PavementProject
     public GeogridInputs Geogrid { get; set; } = new();
     public PavementDesignerInputs PaveDesigner { get; set; } = new();
     public AcpaToolsInputs AcpaTools { get; set; } = new();
+    public OverlayInputs Overlay { get; set; } = new();
 
     public FlexibleResult? FlexibleResult { get; set; }
     public RigidResult? RigidResult { get; set; }
@@ -688,4 +740,5 @@ public class PavementProject
     public GeogridResult? GeogridResult { get; set; }
     public PavementDesignerResult? PaveDesignerResult { get; set; }
     public AcpaToolsResult? AcpaToolsResult { get; set; }
+    public OverlayResult? OverlayResult { get; set; }
 }

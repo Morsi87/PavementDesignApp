@@ -3,27 +3,27 @@ using PavementDesignApp.Models;
 namespace PavementDesignApp.Engine;
 
 /// <summary>
-/// NAUE DesignSuite-aligned Geogrid Reinforcement Engine:
-/// 1. PavedRoad (AASHTO 1993) — Base Course Reduction (BCR) via Layer Coefficient Ratio (LCR) &amp; Traffic Benefit Ratio (TBR)
-/// 2. UnpavedRoad (Modified Giroud &amp; Han 2004) — Soft-subgrade haul road / working platform thickness design
+/// Geosynthetic Reinforcement Engine:
+/// 1. Paved Road (AASHTO 1993) — Base Course Reduction (BCR) via Layer Coefficient Ratio (LCR) &amp; Traffic Benefit Ratio (TBR)
+/// 2. Unpaved Road (Modified Giroud &amp; Han 2004) — Soft-subgrade haul road / working platform thickness design
 /// 3. Bearing Capacity &amp; Plate Modulus (Ev2) — Subgrade stress spread, Factor of Safety, and Odemark Ev2 check
 /// </summary>
 public static class GeogridEngine
 {
     public static readonly string[] ProductPresets =
     {
-        "Secugrid 20/20 Q1 (J = 0.35 m·N/°, LCR = 1.25)",
-        "Secugrid 30/30 Q1 (J = 0.48 m·N/°, LCR = 1.35)",
-        "Secugrid 40/40 Q1 (J = 0.60 m·N/°, LCR = 1.45)",
-        "Combigrid 30/30 Q1 (J = 0.50 m·N/°, LCR = 1.38)"
+        "Biaxial Geogrid — Light (J = 0.35 m·N/°, LCR = 1.25)",
+        "Biaxial Geogrid — Standard (J = 0.48 m·N/°, LCR = 1.35)",
+        "Biaxial Geogrid — Heavy (J = 0.60 m·N/°, LCR = 1.45)",
+        "Geocomposite Grid + Geotextile (J = 0.50 m·N/°, LCR = 1.38)"
     };
 
     public static void ApplyProductPreset(GeogridInputs inp, string preset)
     {
         inp.GeogridProduct = preset;
-        if (preset.Contains("20/20")) { inp.ApertureStabilityJ = 0.35; inp.LayerCoeffRatioLcr = 1.25; inp.TrafficBenefitRatioTbr = 2.5; }
-        else if (preset.Contains("40/40")) { inp.ApertureStabilityJ = 0.60; inp.LayerCoeffRatioLcr = 1.45; inp.TrafficBenefitRatioTbr = 4.0; }
-        else if (preset.Contains("Combigrid")) { inp.ApertureStabilityJ = 0.50; inp.LayerCoeffRatioLcr = 1.38; inp.TrafficBenefitRatioTbr = 3.5; }
+        if (preset.Contains("Light")) { inp.ApertureStabilityJ = 0.35; inp.LayerCoeffRatioLcr = 1.25; inp.TrafficBenefitRatioTbr = 2.5; }
+        else if (preset.Contains("Heavy")) { inp.ApertureStabilityJ = 0.60; inp.LayerCoeffRatioLcr = 1.45; inp.TrafficBenefitRatioTbr = 4.0; }
+        else if (preset.Contains("Geocomposite")) { inp.ApertureStabilityJ = 0.50; inp.LayerCoeffRatioLcr = 1.38; inp.TrafficBenefitRatioTbr = 3.5; }
         else { inp.ApertureStabilityJ = 0.48; inp.LayerCoeffRatioLcr = 1.35; inp.TrafficBenefitRatioTbr = 3.0; }
     }
 

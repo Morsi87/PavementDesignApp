@@ -134,7 +134,7 @@ public static class AcpaToolsEngine
 
         r.Notes.Add($"[Evaporation ACI 305R] Ta={ta:F0}°C, Tc={tc:F0}°C, RH={inp.RelativeHumidityPct:F0}%, Wind={vKmh:F0} km/h → E = {evapKg:F2} kg/m²/hr ({evapLb:F3} lb/ft²/hr) — {r.EvaporationRiskLevel}.");
         r.Notes.Add($"[Composite k-Value] CBR={cbr:F1}% → Mr={mrPsi:N0} psi, k_sg={kSgPci:N0} pci + {inp.SubbaseThicknessMm:F0} mm subbase (E={eSbPsi:N0} psi) → Composite k = {kCompPci:N0} pci ({r.CompositeKMpaPerM:F1} MPa/m).");
-        r.Notes.Add($"[ACPA ESAL] AADT={inp.AADT:N0}, {inp.PercentTrucks:F1}% trucks, {yrs} yrs @ {inp.GrowthRatePct:F1}% (GF={gf:F2}) → Flexible ESAL = {r.FlexibleEsalMillions:F2} M | Rigid ESAL = {r.RigidEsalMillions:F2} M.");
+        r.Notes.Add($"[Quick ESAL] AADT={inp.AADT:N0}, {inp.PercentTrucks:F1}% trucks, {yrs} yrs @ {inp.GrowthRatePct:F1}% (GF={gf:F2}) → Flexible ESAL = {r.FlexibleEsalMillions:F2} M | Rigid ESAL = {r.RigidEsalMillions:F2} M.");
         return r;
     }
 }

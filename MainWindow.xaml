@@ -163,6 +163,12 @@
                                     <TextBlock Text="{Binding Loc[NavShc308]}" VerticalAlignment="Center" />
                                 </StackPanel>
                             </RadioButton>
+                            <RadioButton GroupName="NavSection" IsChecked="{Binding IsOverlay, Mode=TwoWay}" Style="{StaticResource SidebarNavItem}">
+                                <StackPanel Orientation="Horizontal">
+                                    <md:PackIcon Kind="LayersPlus" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="#22D3EE" />
+                                    <TextBlock Text="{Binding Loc[NavOverlay]}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
                             <RadioButton GroupName="NavSection" IsChecked="{Binding IsAxleLoad, Mode=TwoWay}" Style="{StaticResource SidebarNavItem}">
                                 <StackPanel Orientation="Horizontal">
                                     <md:PackIcon Kind="TruckOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="#F59E0B" />
@@ -256,6 +262,9 @@
                 <Grid Grid.Column="1">
                     <Grid Visibility="{Binding IsShc308, Converter={StaticResource BoolToVisibility}}">
                         <views:Shc308View DataContext="{Binding Project.Shc308}" />
+                    </Grid>
+                    <Grid Visibility="{Binding IsOverlay, Converter={StaticResource BoolToVisibility}}">
+                        <views:OverlayView DataContext="{Binding Project.Overlay}" />
                     </Grid>
                     <Grid Visibility="{Binding IsAxleLoad, Converter={StaticResource BoolToVisibility}}">
                         <views:AxleLoadView DataContext="{Binding Project.AxleLoad}" />
