@@ -123,8 +123,8 @@
                                 <StackPanel Margin="0,14,0,0">
                                     <TextBlock Text="{Binding Loc[NavTrafficShared]}" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,8" Foreground="{DynamicResource MaterialDesignBodyLight}" />
                                     <TextBlock Margin="0,0,0,8" FontSize="13">
-                                        <Run Text="{Binding Loc[LabelDesignW18]}" Foreground="{DynamicResource MaterialDesignBodyLight}" />
-                                        <Run Text="{Binding Project.Traffic.DesignESAL, StringFormat='{}{0:F3} M'}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryHueMidBrush}" />
+                                        <Run Text="{Binding Loc[LabelDesignW18], Mode=OneWay}" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                                        <Run Text="{Binding Project.Traffic.DesignESAL, Mode=OneWay, StringFormat='{}{0:F3} M'}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryHueMidBrush}" />
                                     </TextBlock>
                                     <Button Content="{Binding Loc[BtnEditTraffic]}"
                                             Style="{StaticResource MaterialDesignOutlinedButton}"

@@ -28,7 +28,11 @@ public class LocalizationService : INotifyPropertyChanged
 
     public void ToggleLanguage() => IsArabic = !IsArabic;
 
-    public string this[string key] => Get(key);
+    public string this[string key]
+    {
+        get => Get(key);
+        set { /* no-op for WPF properties that default to TwoWay */ }
+    }
 
     public string Get(string key)
     {
