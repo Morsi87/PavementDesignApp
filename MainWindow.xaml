@@ -6,9 +6,10 @@
         xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
         xmlns:views="clr-namespace:PavementDesignApp.Views"
         mc:Ignorable="d"
-        Title="Pavement Design Suite — AASHTO 93 · PCA · MEPDG Lite · LCCA"
-        Width="1180" Height="820"
-        MinWidth="960" MinHeight="660"
+        Title="{Binding Loc[AppTitle]}"
+        FlowDirection="{Binding Loc.FlowDirection}"
+        Width="1240" Height="840"
+        MinWidth="980" MinHeight="660"
         WindowStartupLocation="CenterScreen"
         TextElement.Foreground="{DynamicResource MaterialDesignBody}"
         Background="{DynamicResource MaterialDesignPaper}">
@@ -27,28 +28,36 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="Pavement Design Suite — AASHTO 93 · PCA · MEPDG Lite · LCCA"
-                           VerticalAlignment="Center" Margin="16,0,0,0"
-                           Foreground="White" FontSize="17" FontWeight="SemiBold" />
-                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0">
-                    <Button Content="New" Style="{StaticResource MaterialDesignFlatButton}"
+                <TextBlock Text="{Binding Loc[TopTitle]}"
+                           VerticalAlignment="Center" Margin="16,0"
+                           Foreground="White" FontSize="15" FontWeight="SemiBold"
+                           TextTrimming="CharacterEllipsis" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0">
+                    <Button Content="{Binding Loc[BtnProjectInfo]}" Style="{StaticResource MaterialDesignFlatButton}"
+                            Command="{Binding OpenProjectInfoCommand}" Margin="2,0" Foreground="White" />
+                    <Button Content="{Binding Loc[BtnNew]}" Style="{StaticResource MaterialDesignFlatButton}"
                             Command="{Binding NewCommand}" Margin="2,0" Foreground="White" />
-                    <Button Content="Open" Style="{StaticResource MaterialDesignFlatButton}"
+                    <Button Content="{Binding Loc[BtnOpen]}" Style="{StaticResource MaterialDesignFlatButton}"
                             Command="{Binding OpenCommand}" Margin="2,0" Foreground="White" />
-                    <Button Content="Save" Style="{StaticResource MaterialDesignFlatButton}"
+                    <Button Content="{Binding Loc[BtnSave]}" Style="{StaticResource MaterialDesignFlatButton}"
                             Command="{Binding SaveCommand}" Margin="2,0" Foreground="White" />
-                    <Border Width="1" Height="22" Background="#66FFFFFF" Margin="8,0" />
-                    <Button Content="Export PDF" Style="{StaticResource MaterialDesignFlatButton}"
+                    <Border Width="1" Height="22" Background="#66FFFFFF" Margin="6,0" />
+                    <Button Content="{Binding Loc[BtnExportPdf]}" Style="{StaticResource MaterialDesignFlatButton}"
                             Command="{Binding ExportPdfCommand}" Margin="2,0" Foreground="White" />
-                    <Button Content="Export HTML" Style="{StaticResource MaterialDesignFlatButton}"
+                    <Button Content="{Binding Loc[BtnExportHtml]}" Style="{StaticResource MaterialDesignFlatButton}"
                             Command="{Binding ExportHtmlCommand}" Margin="2,0" Foreground="White" />
+                    <Border Width="1" Height="22" Background="#66FFFFFF" Margin="6,0" />
+                    <Button Content="{Binding Loc.LanguageToggleLabel}"
+                            Style="{StaticResource MaterialDesignOutlinedButton}"
+                            BorderBrush="White" Foreground="White" Height="30" Padding="10,0"
+                            Command="{Binding ToggleLanguageCommand}" Margin="4,0" />
                 </StackPanel>
             </Grid>
 
             <!-- Main content -->
             <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="260" />
+                    <ColumnDefinition Width="265" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
@@ -56,48 +65,54 @@
                 <Border Grid.Column="0" Background="{DynamicResource MaterialDesignBackground}" BorderBrush="{DynamicResource MaterialDesignDivider}" BorderThickness="0,0,1,0">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="16,20,16,16">
-                            <TextBlock Text="DESIGN MODULES" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,8" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                            <TextBlock Text="{Binding Loc[NavDesignModules]}" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,8" Foreground="{DynamicResource MaterialDesignBodyLight}" />
 
-                            <RadioButton Content="AASHTO 93 Flexible"
+                            <RadioButton Content="{Binding Loc[NavShc308]}"
+                                         GroupName="NavSection"
+                                         IsChecked="{Binding IsShc308, Mode=TwoWay}"
+                                         Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
+                                         Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
+                                         HorizontalContentAlignment="Left" Padding="12,0,0,0" />
+                            <RadioButton Content="{Binding Loc[NavFlexible]}"
                                          GroupName="NavSection"
                                          IsChecked="{Binding IsFlexible, Mode=TwoWay}"
                                          Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
                                          Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
                                          HorizontalContentAlignment="Left" Padding="12,0,0,0" />
-                            <RadioButton Content="AASHTO 93 Rigid"
+                            <RadioButton Content="{Binding Loc[NavRigid]}"
                                          GroupName="NavSection"
                                          IsChecked="{Binding IsRigid, Mode=TwoWay}"
                                          Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
                                          Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
                                          HorizontalContentAlignment="Left" Padding="12,0,0,0" />
-                            <RadioButton Content="PCA Rigid (StreetPave)"
+                            <RadioButton Content="{Binding Loc[NavPcaRigid]}"
                                          GroupName="NavSection"
                                          IsChecked="{Binding IsPcaRigid, Mode=TwoWay}"
                                          Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
                                          Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
                                          HorizontalContentAlignment="Left" Padding="12,0,0,0" />
-                            <RadioButton Content="MEPDG Lite (Elastic)"
+                            <RadioButton Content="{Binding Loc[NavMepdgLite]}"
                                          GroupName="NavSection"
                                          IsChecked="{Binding IsMepdgLite, Mode=TwoWay}"
                                          Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
                                          Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
                                          HorizontalContentAlignment="Left" Padding="12,0,0,0" />
 
-                            <TextBlock Text="ECONOMICS &amp; OUTPUT" FontSize="11" FontWeight="SemiBold" Margin="0,18,0,8" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                            <TextBlock Text="{Binding Loc[NavEconomicsOutput]}" FontSize="11" FontWeight="SemiBold" Margin="0,18,0,8" Foreground="{DynamicResource MaterialDesignBodyLight}" />
 
-                            <RadioButton Content="LCCA (Cost Analysis)"
+                            <RadioButton Content="{Binding Loc[NavLcca]}"
                                          GroupName="NavSection"
                                          IsChecked="{Binding IsLcca, Mode=TwoWay}"
                                          Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
                                          Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
                                          HorizontalContentAlignment="Left" Padding="12,0,0,0" />
-                            <RadioButton Content="Design Charts"
+                            <RadioButton Content="{Binding Loc[NavCharts]}"
                                          GroupName="NavSection"
                                          IsChecked="{Binding IsCharts, Mode=TwoWay}"
                                          Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
                                          Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
                                          HorizontalContentAlignment="Left" Padding="12,0,0,0" />
-                            <RadioButton Content="Design Results"
+                            <RadioButton Content="{Binding Loc[NavResults]}"
                                          GroupName="NavSection"
                                          IsChecked="{Binding IsResults, Mode=TwoWay}"
                                          Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
@@ -106,12 +121,12 @@
 
                             <Border Margin="0,20,0,0" BorderBrush="{DynamicResource MaterialDesignDivider}" BorderThickness="0,1,0,0">
                                 <StackPanel Margin="0,14,0,0">
-                                    <TextBlock Text="TRAFFIC (SHARED)" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,8" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                                    <TextBlock Text="{Binding Loc[NavTrafficShared]}" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,8" Foreground="{DynamicResource MaterialDesignBodyLight}" />
                                     <TextBlock Margin="0,0,0,8" FontSize="13">
-                                        <Run Text="Design W18: " Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                                        <Run Text="{Binding Loc[LabelDesignW18]}" Foreground="{DynamicResource MaterialDesignBodyLight}" />
                                         <Run Text="{Binding Project.Traffic.DesignESAL, StringFormat='{}{0:F3} M'}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryHueMidBrush}" />
                                     </TextBlock>
-                                    <Button Content="Edit Traffic Parameters"
+                                    <Button Content="{Binding Loc[BtnEditTraffic]}"
                                             Style="{StaticResource MaterialDesignOutlinedButton}"
                                             Margin="0,4,0,0" Height="36" HorizontalAlignment="Stretch"
                                             Command="{Binding OpenTrafficCommand}" />
@@ -123,6 +138,9 @@
 
                 <!-- Design surface -->
                 <Grid Grid.Column="1">
+                    <Grid Visibility="{Binding IsShc308, Converter={StaticResource BoolToVisibility}}">
+                        <views:Shc308View DataContext="{Binding Project.Shc308}" />
+                    </Grid>
                     <Grid Visibility="{Binding IsFlexible, Converter={StaticResource BoolToVisibility}}">
                         <views:FlexibleDesignView DataContext="{Binding Project.Flexible}" />
                     </Grid>
@@ -158,12 +176,12 @@
                                TextTrimming="CharacterEllipsis"
                                Foreground="{DynamicResource MaterialDesignBody}" />
                     <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <Button Content="Compute Design"
+                        <Button Content="{Binding Loc[BtnCompute]}"
                                 Style="{StaticResource MaterialDesignRaisedButton}"
-                                Command="{Binding ComputeCommand}" Margin="8,0" Width="144" />
-                        <Button Content="Results"
+                                Command="{Binding ComputeCommand}" Margin="8,0" MinWidth="144" />
+                        <Button Content="{Binding Loc[BtnResults]}"
                                 Style="{StaticResource MaterialDesignFlatButton}"
-                                Command="{Binding ShowResultsCommand}" Margin="4,0" Width="92" />
+                                Command="{Binding ShowResultsCommand}" Margin="4,0" MinWidth="92" />
                     </StackPanel>
                 </Grid>
             </Border>

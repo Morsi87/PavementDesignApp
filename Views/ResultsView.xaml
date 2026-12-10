@@ -4,6 +4,60 @@
              xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes">
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
         <StackPanel>
+            <!-- 0. SHC 308 Dual-Method Results -->
+            <StackPanel Visibility="{Binding ShcResult, Converter={StaticResource NullToVisibility}}">
+                <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                    <StackPanel Margin="16">
+                        <TextBlock Text="SHC 308 — SAUDI HIGHWAY CODE RESULTS (EMPIRICAL + MECHANISTIC-EMPIRICAL)" Style="{StaticResource MaterialDesignHeadline6TextBlock}" Margin="0,0,0,16" TextWrapping="Wrap" />
+
+                        <Border BorderBrush="{DynamicResource MaterialDesignDivider}" BorderThickness="1" Margin="0,0,0,16" CornerRadius="4" Background="{DynamicResource MaterialDesignBackground}">
+                            <Canvas x:Name="ShcCanvas" Width="600" Height="200" HorizontalAlignment="Center" />
+                        </Border>
+
+                        <UniformGrid Columns="4">
+                            <md:Card Margin="0,0,6,0" UniformCornerRadius="6">
+                                <StackPanel Margin="12">
+                                    <TextBlock Text="TOTAL ASPHALT (HMA)" Style="{StaticResource MaterialDesignCaptionTextBlock}" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                                    <TextBlock Text="{Binding ShcResult.TotalAcMm, StringFormat='{}{0:F0} mm'}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource PrimaryHueMidBrush}" />
+                                    <TextBlock Text="{Binding ShcResult.RecommendedBinderPG}" FontSize="11" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                                </StackPanel>
+                            </md:Card>
+                            <md:Card Margin="3,0" UniformCornerRadius="6">
+                                <StackPanel Margin="12">
+                                    <TextBlock Text="GRANULAR BASE" Style="{StaticResource MaterialDesignCaptionTextBlock}" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                                    <TextBlock Text="{Binding ShcResult.GranularBaseMm, StringFormat='{}{0:F0} mm'}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource SecondaryHueMidBrush}" />
+                                    <TextBlock Text="{Binding ShcResult.SubbaseMm, StringFormat='Subbase: {0:F0} mm'}" FontSize="11" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                                </StackPanel>
+                            </md:Card>
+                            <md:Card Margin="3,0" UniformCornerRadius="6">
+                                <StackPanel Margin="12">
+                                    <TextBlock Text="SN (PROV / REQ)" Style="{StaticResource MaterialDesignCaptionTextBlock}" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                                    <TextBlock Text="{Binding ShcResult.ProvidedSN, StringFormat='{}{0:F2}'}" FontSize="24" FontWeight="Bold" />
+                                    <TextBlock Text="{Binding ShcResult.RequiredSN, StringFormat='Req: {0:F2} | W18: '}" FontSize="11" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                                </StackPanel>
+                            </md:Card>
+                            <md:Card Margin="6,0,0,0" UniformCornerRadius="6">
+                                <StackPanel Margin="12">
+                                    <TextBlock Text="ME CHECK (εt / εc)" Style="{StaticResource MaterialDesignCaptionTextBlock}" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                                    <TextBlock Text="{Binding ShcResult.MeetsCriteria, Converter={StaticResource BoolToStatus}}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource SecondaryHueMidBrush}" />
+                                    <TextBlock Text="{Binding ShcResult.PredictedRuttingMm, StringFormat='Rut: {0:F1} mm'}" FontSize="11" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                                </StackPanel>
+                            </md:Card>
+                        </UniformGrid>
+
+                        <Expander Header="SHC 308 Step-by-Step Design Notes" Margin="0,12,0,0" IsExpanded="True">
+                            <ItemsControl ItemsSource="{Binding ShcResult.Notes}" Margin="0,8,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" Margin="4,0,0,4" FontSize="12" TextWrapping="Wrap" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Expander>
+                    </StackPanel>
+                </md:Card>
+            </StackPanel>
+
             <!-- 1. AASHTO 93 Flexible Results -->
             <StackPanel Visibility="{Binding FlexResult, Converter={StaticResource NullToVisibility}}">
                 <md:Card Margin="0,0,0,16" UniformCornerRadius="8">

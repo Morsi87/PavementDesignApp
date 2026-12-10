@@ -13,6 +13,7 @@ namespace PavementDesignApp.ViewModels;
 
 public enum ActiveSection
 {
+    Shc308,
     Flexible,
     Rigid,
     PcaRigid,
@@ -25,9 +26,10 @@ public enum ActiveSection
 public class MainViewModel : INotifyPropertyChanged
 {
     private PavementProject _project = new();
-    private string _statusMessage = "Ready — choose a design module, configure inputs, and click Compute Design.";
-    private ActiveSection _activeSection = ActiveSection.Flexible;
+    private string _statusMessage = LocalizationService.Instance["StatusReady"];
+    private ActiveSection _activeSection = ActiveSection.Shc308;
 
+    public LocalizationService Loc => LocalizationService.Instance;
     public SnackbarMessageQueue SnackbarMessageQueue { get; } = new(TimeSpan.FromSeconds(3));
 
     public MainViewModel()
@@ -35,8 +37,10 @@ public class MainViewModel : INotifyPropertyChanged
         NewCommand = new RelayCommand(NewProject);
         OpenCommand = new RelayCommand(OpenProjectDialog);
         SaveCommand = new RelayCommand(SaveProjectDialog);
+        OpenProjectInfoCommand = new RelayCommand(OpenProjectInfoDialog);
         ExportPdfCommand = new RelayCommand(ExportPdfDialog);
         ExportHtmlCommand = new RelayCommand(ExportHtmlDialog);
+        ToggleLanguageCommand = new RelayCommand(ToggleLanguage);
         OpenTrafficCommand = new RelayCommand(OpenTrafficEditor);
         ComputeCommand = new RelayCommand(RunActiveCalculation);
         ShowResultsCommand = new RelayCommand(() => ActiveSection = ActiveSection.Results);
@@ -45,8 +49,10 @@ public class MainViewModel : INotifyPropertyChanged
     public ICommand NewCommand { get; }
     public ICommand OpenCommand { get; }
     public ICommand SaveCommand { get; }
+    public ICommand OpenProjectInfoCommand { get; }
     public ICommand ExportPdfCommand { get; }
     public ICommand ExportHtmlCommand { get; }
+    public ICommand ToggleLanguageCommand { get; }
     public ICommand OpenTrafficCommand { get; }
     public ICommand ComputeCommand { get; }
     public ICommand ShowResultsCommand { get; }
@@ -71,7 +77,8 @@ public class MainViewModel : INotifyPropertyChanged
         {
             if (_activeSection == value) return;
             _activeSection = value;
-            if (value == ActiveSection.Flexible) Project.Method = DesignMethod.Flexible;
+            if (value == ActiveSection.Shc308) Project.Method = DesignMethod.Shc308;
+            else if (value == ActiveSection.Flexible) Project.Method = DesignMethod.Flexible;
             else if (value == ActiveSection.Rigid) Project.Method = DesignMethod.Rigid;
             else if (value == ActiveSection.PcaRigid) Project.Method = DesignMethod.PcaRigid;
             else if (value == ActiveSection.MepdgLite) Project.Method = DesignMethod.MepdgLite;
@@ -80,6 +87,7 @@ public class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    public bool IsShc308 { get => ActiveSection == ActiveSection.Shc308; set { if (value) ActiveSection = ActiveSection.Shc308; } }
     public bool IsFlexible { get => ActiveSection == ActiveSection.Flexible; set { if (value) ActiveSection = ActiveSection.Flexible; } }
     public bool IsRigid { get => ActiveSection == ActiveSection.Rigid; set { if (value) ActiveSection = ActiveSection.Rigid; } }
     public bool IsPcaRigid { get => ActiveSection == ActiveSection.PcaRigid; set { if (value) ActiveSection = ActiveSection.PcaRigid; } }
@@ -94,13 +102,33 @@ public class MainViewModel : INotifyPropertyChanged
         set { _statusMessage = value; OnPropertyChanged(); }
     }
 
+    public Shc308Result? ShcResult => Project.Shc308Result;
     public FlexibleResult? FlexResult => Project.FlexibleResult;
     public RigidResult? RigidResult => Project.RigidResult;
     public PcaRigidResult? PcaResult => Project.PcaRigidResult;
     public MepdgLiteResult? MepdgResult => Project.MepdgLiteResult;
     public LccaResult? LccaResult => Project.LccaResult;
 
-    public bool HasNoResults => FlexResult == null && RigidResult == null && PcaResult == null && MepdgResult == null && LccaResult == null;
+    public bool HasNoResults => ShcResult == null && FlexResult == null && RigidResult == null && PcaResult == null && MepdgResult == null && LccaResult == null;
+
+    private void ToggleLanguage()
+    {
+        Loc.ToggleLanguage();
+        StatusMessage = Loc.IsArabic ? "تم التحويل إلى اللغة العربية (RTL)." : "Switched to English (LTR).";
+    }
+
+    public void RunShc308Design()
+    {
+        Project.Method = DesignMethod.Shc308;
+        Project.Shc308Result = Shc308Engine.Design(Project.Shc308, Project.Traffic);
+        RefreshResults();
+        ActiveSection = ActiveSection.Results;
+        var s = Project.Shc308Result;
+        StatusMessage = Loc.IsArabic
+            ? $"تم تصميم SHC 308 — أسفلت {s.TotalAcMm:F0} مم | أساس {s.GranularBaseMm:F0} مم | ما تحت الأساس {s.SubbaseMm:F0} مم ({s.RecommendedBinderPG})."
+            : $"SHC 308 complete — AC {s.TotalAcMm:F0} mm | Base {s.GranularBaseMm:F0} mm | Subbase {s.SubbaseMm:F0} mm ({s.RecommendedBinderPG}).";
+        SnackbarMessageQueue.Enqueue(Loc.IsArabic ? "تم حساب التصميم وفق كود SHC 308." : "SHC 308 design computed.");
+    }
 
     public void RunFlexibleDesign()
     {
@@ -109,7 +137,7 @@ public class MainViewModel : INotifyPropertyChanged
         RefreshResults();
         ActiveSection = ActiveSection.Results;
         StatusMessage = $"AASHTO 93 Flexible complete — SN req {Project.FlexibleResult.RequiredSN:F2}, prov {Project.FlexibleResult.SNProvided:F2} (AC {Project.FlexibleResult.ACThickness:F1}\" / Base {Project.FlexibleResult.BaseThickness:F1}\" / Subbase {Project.FlexibleResult.SubbaseThickness:F1}\").";
-        SnackbarMessageQueue.Enqueue("AASHTO 93 Flexible design computed.");
+        SnackbarMessageQueue.Enqueue(Loc.IsArabic ? "تم حساب الرصف المرن AASHTO 93." : "AASHTO 93 Flexible design computed.");
     }
 
     public void RunRigidDesign()
@@ -118,8 +146,8 @@ public class MainViewModel : INotifyPropertyChanged
         Project.RigidResult = Aashto93.DesignRigid(Project.Rigid, Project.Traffic);
         RefreshResults();
         ActiveSection = ActiveSection.Results;
-        StatusMessage = $"AASHTO 93 Rigid complete — slab thickness D = {Project.RigidResult.SlabThickness:F1} in (k = {Project.RigidResult.KEffective:N0} pci).";
-        SnackbarMessageQueue.Enqueue("AASHTO 93 Rigid design computed.");
+        StatusMessage = $"AASHTO 93 Rigid complete — slab thickness D = {Project.RigidResult.SlabThickness:F1} in ({Project.RigidResult.SlabThickness * 25.4:F0} mm).";
+        SnackbarMessageQueue.Enqueue(Loc.IsArabic ? "تم حساب الرصف الصلب AASHTO 93." : "AASHTO 93 Rigid design computed.");
     }
 
     public void RunPcaRigidDesign()
@@ -128,8 +156,8 @@ public class MainViewModel : INotifyPropertyChanged
         Project.PcaRigidResult = PcaRigidEngine.Design(Project.PcaRigid);
         RefreshResults();
         ActiveSection = ActiveSection.Results;
-        StatusMessage = $"PCA Rigid complete — D = {Project.PcaRigidResult.SlabThickness:F1} in (Fatigue {Project.PcaRigidResult.FatigueDamagePercent:F1}%, Erosion {Project.PcaRigidResult.ErosionDamagePercent:F1}%, {Project.PcaRigidResult.GoverningCriterion}).";
-        SnackbarMessageQueue.Enqueue("PCA / StreetPave Rigid design computed.");
+        StatusMessage = $"PCA Rigid complete — D = {Project.PcaRigidResult.SlabThickness:F1} in (Fatigue {Project.PcaRigidResult.FatigueDamagePercent:F1}%, Erosion {Project.PcaRigidResult.ErosionDamagePercent:F1}%).";
+        SnackbarMessageQueue.Enqueue(Loc.IsArabic ? "تم حساب الرصف الصلب بطريقة PCA." : "PCA / StreetPave Rigid design computed.");
     }
 
     public void RunMepdgLiteAnalysis()
@@ -139,7 +167,7 @@ public class MainViewModel : INotifyPropertyChanged
         RefreshResults();
         ActiveSection = ActiveSection.Results;
         StatusMessage = $"MEPDG Lite complete — εt = {Project.MepdgLiteResult.TensileStrainMicro:F1} με, εc = {Project.MepdgLiteResult.CompressiveStrainMicro:F1} με ({Project.MepdgLiteResult.GoverningMode}).";
-        SnackbarMessageQueue.Enqueue("MEPDG Lite layered elastic analysis computed.");
+        SnackbarMessageQueue.Enqueue(Loc.IsArabic ? "تم إكمال التحليل الميكانيكي MEPDG Lite." : "MEPDG Lite analysis computed.");
     }
 
     public void RunLccaAnalysis()
@@ -148,38 +176,43 @@ public class MainViewModel : INotifyPropertyChanged
         RefreshResults();
         ActiveSection = ActiveSection.Results;
         StatusMessage = $"LCCA complete — {Project.LccaResult.RecommendedAlternative} has lowest NPV (saves ${Project.LccaResult.NpvSavings:N0}).";
-        SnackbarMessageQueue.Enqueue("LCCA life-cycle cost evaluation computed.");
+        SnackbarMessageQueue.Enqueue(Loc.IsArabic ? "تم حساب تكلفة دورة الحياة LCCA." : "LCCA evaluation computed.");
     }
 
     public void RunActiveCalculation()
     {
         switch (ActiveSection)
         {
-            case ActiveSection.Flexible:
-                RunFlexibleDesign();
-                break;
-            case ActiveSection.Rigid:
-                RunRigidDesign();
-                break;
-            case ActiveSection.PcaRigid:
-                RunPcaRigidDesign();
-                break;
-            case ActiveSection.MepdgLite:
-                RunMepdgLiteAnalysis();
-                break;
-            case ActiveSection.Lcca:
-                RunLccaAnalysis();
-                break;
+            case ActiveSection.Shc308: RunShc308Design(); break;
+            case ActiveSection.Flexible: RunFlexibleDesign(); break;
+            case ActiveSection.Rigid: RunRigidDesign(); break;
+            case ActiveSection.PcaRigid: RunPcaRigidDesign(); break;
+            case ActiveSection.MepdgLite: RunMepdgLiteAnalysis(); break;
+            case ActiveSection.Lcca: RunLccaAnalysis(); break;
             default:
-                // From Charts or Results, recompute the active DesignMethod
                 switch (Project.Method)
                 {
+                    case DesignMethod.Shc308: RunShc308Design(); break;
                     case DesignMethod.Rigid: RunRigidDesign(); break;
                     case DesignMethod.PcaRigid: RunPcaRigidDesign(); break;
                     case DesignMethod.MepdgLite: RunMepdgLiteAnalysis(); break;
                     default: RunFlexibleDesign(); break;
                 }
                 break;
+        }
+    }
+
+    private async void OpenProjectInfoDialog()
+    {
+        try
+        {
+            var view = new ProjectInfoView { DataContext = Project };
+            await DialogHost.Show(view, "RootDialog");
+            StatusMessage = Loc.IsArabic ? $"تم تحديث بيانات المشروع: {Project.ProjectName}" : $"Project info updated: {Project.ProjectName}";
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Dialog error: {ex.Message}";
         }
     }
 
@@ -208,7 +241,7 @@ public class MainViewModel : INotifyPropertyChanged
             FileName = "pavement-design.json"
         };
         if (dialog.ShowDialog() == true && SaveProject(dialog.FileName))
-            SnackbarMessageQueue.Enqueue("Project saved.");
+            SnackbarMessageQueue.Enqueue(Loc.IsArabic ? "تم حفظ المشروع." : "Project saved.");
     }
 
     private void OpenProjectDialog()
@@ -219,25 +252,25 @@ public class MainViewModel : INotifyPropertyChanged
             Filter = "Pavement Project (*.json)|*.json|All Files (*.*)|*.*"
         };
         if (dialog.ShowDialog() == true && LoadProject(dialog.FileName))
-            SnackbarMessageQueue.Enqueue("Project loaded.");
+            SnackbarMessageQueue.Enqueue(Loc.IsArabic ? "تم فتح المشروع." : "Project loaded.");
     }
 
     private void ExportPdfDialog()
     {
         var dialog = new SaveFileDialog
         {
-            Title = "Export Engineering Report (PDF)",
+            Title = Loc.IsArabic ? "تصدير تقرير التصميم (PDF)" : "Export Submittal Report (PDF)",
             Filter = "PDF Document (*.pdf)|*.pdf",
             DefaultExt = ".pdf",
-            FileName = "PavementDesignReport.pdf"
+            FileName = "PavementDesignSubmittal.pdf"
         };
         if (dialog.ShowDialog() == true)
         {
             try
             {
-                ReportExporter.ExportPdf(Project, dialog.FileName);
-                StatusMessage = $"PDF report exported to {dialog.FileName}";
-                SnackbarMessageQueue.Enqueue("PDF report exported.");
+                ReportExporter.ExportPdf(Project, dialog.FileName, Loc.IsArabic);
+                StatusMessage = Loc.IsArabic ? $"تم تصدير تقرير PDF: {dialog.FileName}" : $"PDF submittal exported to {dialog.FileName}";
+                SnackbarMessageQueue.Enqueue(Loc.IsArabic ? "تم تصدير تقرير PDF بنجاح." : "PDF report exported.");
                 TryOpenFile(dialog.FileName);
             }
             catch (Exception ex)
@@ -251,18 +284,18 @@ public class MainViewModel : INotifyPropertyChanged
     {
         var dialog = new SaveFileDialog
         {
-            Title = "Export Engineering Report (HTML)",
+            Title = Loc.IsArabic ? "تصدير تقرير التصميم (HTML)" : "Export Submittal Report (HTML)",
             Filter = "HTML Report (*.html)|*.html",
             DefaultExt = ".html",
-            FileName = "PavementDesignReport.html"
+            FileName = "PavementDesignSubmittal.html"
         };
         if (dialog.ShowDialog() == true)
         {
             try
             {
-                ReportExporter.ExportHtml(Project, dialog.FileName);
-                StatusMessage = $"HTML report exported to {dialog.FileName}";
-                SnackbarMessageQueue.Enqueue("HTML report exported.");
+                ReportExporter.ExportHtml(Project, dialog.FileName, Loc.IsArabic);
+                StatusMessage = Loc.IsArabic ? $"تم تصدير تقرير HTML: {dialog.FileName}" : $"HTML submittal exported to {dialog.FileName}";
+                SnackbarMessageQueue.Enqueue(Loc.IsArabic ? "تم تصدير تقرير HTML بنجاح." : "HTML report exported.");
                 TryOpenFile(dialog.FileName);
             }
             catch (Exception ex)
@@ -274,26 +307,14 @@ public class MainViewModel : INotifyPropertyChanged
 
     private static void TryOpenFile(string path)
     {
-        try
-        {
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
-        }
-        catch { /* ignore if no viewer associated */ }
+        try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); }
+        catch { }
     }
 
     public bool SaveProject(string path)
     {
-        try
-        {
-            ProjectStorage.Save(Project, path);
-            StatusMessage = $"Saved to {path}";
-            return true;
-        }
-        catch (Exception ex)
-        {
-            StatusMessage = $"Save failed: {ex.Message}";
-            return false;
-        }
+        try { ProjectStorage.Save(Project, path); StatusMessage = $"Saved to {path}"; return true; }
+        catch (Exception ex) { StatusMessage = $"Save failed: {ex.Message}"; return false; }
     }
 
     public bool LoadProject(string path)
@@ -303,6 +324,7 @@ public class MainViewModel : INotifyPropertyChanged
             Project = ProjectStorage.Load(path);
             ActiveSection = Project.Method switch
             {
+                DesignMethod.Shc308 => ActiveSection.Shc308,
                 DesignMethod.Rigid => ActiveSection.Rigid,
                 DesignMethod.PcaRigid => ActiveSection.PcaRigid,
                 DesignMethod.MepdgLite => ActiveSection.MepdgLite,
@@ -311,23 +333,20 @@ public class MainViewModel : INotifyPropertyChanged
             StatusMessage = $"Loaded {path}";
             return true;
         }
-        catch (Exception ex)
-        {
-            StatusMessage = $"Load failed: {ex.Message}";
-            return false;
-        }
+        catch (Exception ex) { StatusMessage = $"Load failed: {ex.Message}"; return false; }
     }
 
     public void NewProject()
     {
         Project = new PavementProject();
-        ActiveSection = ActiveSection.Flexible;
-        StatusMessage = "New project created.";
-        SnackbarMessageQueue.Enqueue("New project created.");
+        ActiveSection = ActiveSection.Shc308;
+        StatusMessage = Loc.IsArabic ? "تم إنشاء مشروع جديد." : "New project created.";
+        SnackbarMessageQueue.Enqueue(StatusMessage);
     }
 
     private void RefreshNavigation()
     {
+        OnPropertyChanged(nameof(IsShc308));
         OnPropertyChanged(nameof(IsFlexible));
         OnPropertyChanged(nameof(IsRigid));
         OnPropertyChanged(nameof(IsPcaRigid));
@@ -339,6 +358,7 @@ public class MainViewModel : INotifyPropertyChanged
 
     private void RefreshResults()
     {
+        OnPropertyChanged(nameof(ShcResult));
         OnPropertyChanged(nameof(FlexResult));
         OnPropertyChanged(nameof(RigidResult));
         OnPropertyChanged(nameof(PcaResult));

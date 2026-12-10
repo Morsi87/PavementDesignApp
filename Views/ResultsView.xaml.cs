@@ -29,7 +29,8 @@ namespace PavementDesignApp.Views
 
         private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName is nameof(MainViewModel.FlexResult)
+            if (e.PropertyName is nameof(MainViewModel.ShcResult)
+                or nameof(MainViewModel.FlexResult)
                 or nameof(MainViewModel.RigidResult)
                 or nameof(MainViewModel.Project)
                 or nameof(MainViewModel.IsResults))
@@ -40,8 +41,43 @@ namespace PavementDesignApp.Views
 
         private void RedrawAll()
         {
+            DrawShcSection(_vm?.ShcResult);
             DrawFlexibleSection(_vm?.FlexResult);
             DrawRigidSection(_vm?.RigidResult);
+        }
+
+        private void DrawShcSection(Shc308Result? r)
+        {
+            ShcCanvas.Children.Clear();
+            if (r == null) return;
+
+            double totalMm = r.TotalAcMm + r.GranularBaseMm + r.SubbaseMm;
+            double scale = 140.0 / Math.Max(totalMm, 200.0);
+            double y = 14.0, cx = 300.0, hw = 220.0;
+
+            double acH = Math.Max(r.TotalAcMm * scale, 26.0);
+            string acLbl = r.BituminousBaseMm > 0
+                ? $"HMA ({r.WearingCourseMm:F0}mm Wear + {r.BituminousBaseMm:F0}mm Base) — {r.TotalAcMm:F0} mm ({r.TotalAcIn:F1} in)"
+                : $"HMA Wearing Course — {r.TotalAcMm:F0} mm ({r.TotalAcIn:F1} in)";
+            DrawLayer(ShcCanvas, cx, hw, y, acH, Color.FromRgb(55, 65, 81), Brushes.White, acLbl, -1);
+            y += acH;
+
+            double baseH = Math.Max(r.GranularBaseMm * scale, 26.0);
+            DrawLayer(ShcCanvas, cx, hw, y, baseH, Color.FromRgb(217, 160, 102), Brushes.Black,
+                $"Granular Base — {r.GranularBaseMm:F0} mm ({r.GranularBaseIn:F1} in)", -1);
+            y += baseH;
+
+            if (r.SubbaseMm > 0)
+            {
+                double subH = Math.Max(r.SubbaseMm * scale, 24.0);
+                DrawLayer(ShcCanvas, cx, hw, y, subH, Color.FromRgb(240, 224, 160), Brushes.Black,
+                    $"Granular Subbase — {r.SubbaseMm:F0} mm ({r.SubbaseIn:F1} in)", -1);
+                y += subH;
+            }
+
+            double sgH = Math.Max(28.0, 186.0 - y);
+            DrawLayer(ShcCanvas, cx, hw, y, sgH, Color.FromRgb(160, 82, 45), Brushes.White,
+                $"Prepared Subgrade (Mr = {r.SubgradeMrPsi:N0} psi | {r.RecommendedBinderPG})", -1);
         }
 
         private void DrawFlexibleSection(FlexibleResult? r)

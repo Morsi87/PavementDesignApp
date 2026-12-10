@@ -8,7 +8,8 @@ public enum DesignMethod
     Flexible,
     Rigid,
     PcaRigid,
-    MepdgLite
+    MepdgLite,
+    Shc308
 }
 
 public class TrafficData : INotifyPropertyChanged
@@ -266,13 +267,101 @@ public class LccaResult
     public List<string> Notes { get; set; } = new();
 }
 
+public class Shc308Inputs : INotifyPropertyChanged
+{
+    private string _vehiclePreset = "20-ton 2-Axle Single Unit (7t + 13t)";
+    private string _region = "Central (Riyadh) — PG 76-10";
+    private string _facilityClass = "Arterial / Industrial Access";
+    private double _subgradeCBR = 10.0;              // KSA prepared subgrade minimum (10% - 15%)
+    private double _adtt = 150;                      // Heavy vehicles/day (both directions)
+    private int _designPeriodYears = 20;
+    private double _growthRate = 3.5;                // %/yr (typical KSA 3-4%)
+    private double _directionalDistribution = 50.0;  // %
+    private double _laneDistribution = 100.0;        // %
+    private double _frontAxleTons = 7.0;             // single axle (metric tons)
+    private double _rearAxleTons = 13.0;             // single or tandem (metric tons)
+    private bool _rearIsTandem = false;              // false = 2-axle single unit, true = 3-axle tandem
+    private double _thirdAxleTons = 0.0;             // optional second tandem (for 5-axle semi)
+    private double _reliability = 90.0;              // %
+    private double _standardDeviation = 0.45;
+    private double _acModulusPsi = 450000;           // E1 (psi)
+    private double _baseModulusPsi = 30000;          // E2 (psi)
+    private double _subbaseModulusPsi = 15000;       // E3 (psi)
+
+    public string VehiclePreset { get => _vehiclePreset; set { _vehiclePreset = value; OnPropertyChanged(); } }
+    public string Region { get => _region; set { _region = value; OnPropertyChanged(); } }
+    public string FacilityClass { get => _facilityClass; set { _facilityClass = value; OnPropertyChanged(); } }
+    public double SubgradeCBR { get => _subgradeCBR; set { _subgradeCBR = value; OnPropertyChanged(); } }
+    public double ADTT { get => _adtt; set { _adtt = value; OnPropertyChanged(); } }
+    public int DesignPeriodYears { get => _designPeriodYears; set { _designPeriodYears = value; OnPropertyChanged(); } }
+    public double GrowthRate { get => _growthRate; set { _growthRate = value; OnPropertyChanged(); } }
+    public double DirectionalDistribution { get => _directionalDistribution; set { _directionalDistribution = value; OnPropertyChanged(); } }
+    public double LaneDistribution { get => _laneDistribution; set { _laneDistribution = value; OnPropertyChanged(); } }
+    public double FrontAxleTons { get => _frontAxleTons; set { _frontAxleTons = value; OnPropertyChanged(); } }
+    public double RearAxleTons { get => _rearAxleTons; set { _rearAxleTons = value; OnPropertyChanged(); } }
+    public bool RearIsTandem { get => _rearIsTandem; set { _rearIsTandem = value; OnPropertyChanged(); } }
+    public double ThirdAxleTons { get => _thirdAxleTons; set { _thirdAxleTons = value; OnPropertyChanged(); } }
+    public double Reliability { get => _reliability; set { _reliability = value; OnPropertyChanged(); } }
+    public double StandardDeviation { get => _standardDeviation; set { _standardDeviation = value; OnPropertyChanged(); } }
+    public double ACModulusPsi { get => _acModulusPsi; set { _acModulusPsi = value; OnPropertyChanged(); } }
+    public double BaseModulusPsi { get => _baseModulusPsi; set { _baseModulusPsi = value; OnPropertyChanged(); } }
+    public double SubbaseModulusPsi { get => _subbaseModulusPsi; set { _subbaseModulusPsi = value; OnPropertyChanged(); } }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    protected void OnPropertyChanged([CallerMemberName] string? name = null)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+}
+
+public class Shc308Result
+{
+    public string RecommendedBinderPG { get; set; } = "PG 76-10";
+    public double FrontAxleLEF { get; set; }
+    public double RearAxleLEF { get; set; }
+    public double ThirdAxleLEF { get; set; }
+    public double TruckFactor { get; set; }          // Total ESAL per truck
+    public double GrowthFactor { get; set; }
+    public double DesignESAL { get; set; }           // Millions (W18)
+    public double SubgradeMrPsi { get; set; }
+
+    // Empirical (AASHTO 1993) + SHC 308 Catalogue minimums
+    public double RequiredSN { get; set; }
+    public double ProvidedSN { get; set; }
+    public double WearingCourseMm { get; set; }      // HMA Wearing Course (mm)
+    public double BituminousBaseMm { get; set; }     // HMA Base Course (mm)
+    public double TotalAcMm { get; set; }            // Total AC (mm)
+    public double GranularBaseMm { get; set; }       // Aggregate Base (mm)
+    public double SubbaseMm { get; set; }            // Granular Subbase (mm)
+    public double TotalAcIn { get; set; }
+    public double GranularBaseIn { get; set; }
+    public double SubbaseIn { get; set; }
+
+    // Mechanistic-Empirical Verification (MEPDG Lite)
+    public double TensileStrainMicro { get; set; }
+    public double CompressiveStrainMicro { get; set; }
+    public double FatigueLifeESAL { get; set; }
+    public double RuttingLifeESAL { get; set; }
+    public double FatigueDamageRatio { get; set; }
+    public double RuttingDamageRatio { get; set; }
+    public double PredictedRuttingMm { get; set; }
+    public double PredictedCrackingPct { get; set; }
+
+    public bool EmpiricalPass { get; set; }
+    public bool MechanisticPass { get; set; }
+    public bool MeetsCriteria { get; set; }
+    public List<string> Notes { get; set; } = new();
+}
+
 public class PavementProject
 {
     public string ProjectName { get; set; } = "New Pavement Design";
-    public string Location { get; set; } = "";
+    public string Location { get; set; } = "Riyadh, KSA";
+    public string Region { get; set; } = "Central (Riyadh) — PG 76-10";
+    public string ApprovingAuthority { get; set; } = "Roads General Authority (RGA)";
     public string Designer { get; set; } = "";
+    public string Reviewer { get; set; } = "";
+    public string DocumentNo { get; set; } = "PVD-SHC308-001";
     public DateTime DateCreated { get; set; } = DateTime.Today;
-    public DesignMethod Method { get; set; } = DesignMethod.Flexible;
+    public DesignMethod Method { get; set; } = DesignMethod.Shc308;
 
     public TrafficData Traffic { get; set; } = new();
     public FlexibleInputs Flexible { get; set; } = new();
@@ -280,10 +369,12 @@ public class PavementProject
     public PcaRigidInputs PcaRigid { get; set; } = new();
     public MepdgLiteInputs MepdgLite { get; set; } = new();
     public LccaInputs Lcca { get; set; } = new();
+    public Shc308Inputs Shc308 { get; set; } = new();
 
     public FlexibleResult? FlexibleResult { get; set; }
     public RigidResult? RigidResult { get; set; }
     public PcaRigidResult? PcaRigidResult { get; set; }
     public MepdgLiteResult? MepdgLiteResult { get; set; }
     public LccaResult? LccaResult { get; set; }
+    public Shc308Result? Shc308Result { get; set; }
 }

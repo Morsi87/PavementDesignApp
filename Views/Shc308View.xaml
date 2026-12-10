@@ -1,0 +1,130 @@
+<UserControl x:Class="PavementDesignApp.Views.Shc308View"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:svc="clr-namespace:PavementDesignApp.Services">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
+        <StackPanel>
+            <TextBlock Text="{Binding [ShcHeader], Source={x:Static svc:LocalizationService.Instance}}"
+                       Style="{StaticResource MaterialDesignHeadline6TextBlock}" Margin="0,0,0,16" TextWrapping="Wrap" />
+
+            <!-- Site, Subgrade & Climate -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="{Binding [ShcSiteCard], Source={x:Static svc:LocalizationService.Instance}}"
+                               Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox Grid.Column="0" x:Name="RegionCombo" Margin="0,0,8,0"
+                                  md:HintAssist.Hint="{Binding [ShcRegionLabel], Source={x:Static svc:LocalizationService.Instance}}"
+                                  Style="{StaticResource MaterialDesignFloatingHintComboBox}"
+                                  SelectedItem="{Binding Region, Mode=TwoWay}" />
+                        <ComboBox Grid.Column="1" x:Name="FacilityCombo" Margin="8,0,0,0"
+                                  md:HintAssist.Hint="{Binding [ShcFacilityLabel], Source={x:Static svc:LocalizationService.Instance}}"
+                                  Style="{StaticResource MaterialDesignFloatingHintComboBox}"
+                                  SelectedItem="{Binding FacilityClass, Mode=TwoWay}" />
+                    </Grid>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,8,0"
+                                 md:HintAssist.Hint="{Binding [ShcCbrHint], Source={x:Static svc:LocalizationService.Instance}}"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding SubgradeCBR, StringFormat=N1, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Margin="8,0,0,0"
+                                 md:HintAssist.Hint="{Binding [ShcReliabilityHint], Source={x:Static svc:LocalizationService.Instance}}"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding Reliability, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                </StackPanel>
+            </md:Card>
+
+            <!-- Axle Loading & Traffic -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="{Binding [ShcTrafficCard], Source={x:Static svc:LocalizationService.Instance}}"
+                               Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox Grid.Column="0" x:Name="PresetCombo" Margin="0,0,8,0"
+                                  md:HintAssist.Hint="{Binding [ShcPresetLabel], Source={x:Static svc:LocalizationService.Instance}}"
+                                  Style="{StaticResource MaterialDesignFloatingHintComboBox}"
+                                  SelectedItem="{Binding VehiclePreset, Mode=TwoWay}"
+                                  SelectionChanged="PresetCombo_SelectionChanged" />
+                        <Button Grid.Column="1" Margin="8,4,0,0" VerticalAlignment="Bottom"
+                                Content="{Binding [ShcApplyPreset], Source={x:Static svc:LocalizationService.Instance}}"
+                                Style="{StaticResource MaterialDesignOutlinedButton}"
+                                Click="ApplyPreset_Click" />
+                    </Grid>
+
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,8,0"
+                                 md:HintAssist.Hint="{Binding [ShcFrontAxleHint], Source={x:Static svc:LocalizationService.Instance}}"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding FrontAxleTons, StringFormat=N1, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Margin="4,0,4,0"
+                                 md:HintAssist.Hint="{Binding [ShcRearAxleHint], Source={x:Static svc:LocalizationService.Instance}}"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding RearAxleTons, StringFormat=N1, UpdateSourceTrigger=PropertyChanged}" />
+                        <CheckBox Grid.Column="2" Margin="8,8,0,0" VerticalAlignment="Center"
+                                  Content="{Binding [ShcRearIsTandem], Source={x:Static svc:LocalizationService.Instance}}"
+                                  IsChecked="{Binding RearIsTandem, Mode=TwoWay}" />
+                    </Grid>
+
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,8,0"
+                                 md:HintAssist.Hint="{Binding [ShcAdttHint], Source={x:Static svc:LocalizationService.Instance}}"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding ADTT, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Margin="4,0,4,0"
+                                 md:HintAssist.Hint="{Binding [ShcDesignLifeHint], Source={x:Static svc:LocalizationService.Instance}}"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding DesignPeriodYears, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="2" Margin="8,0,0,0"
+                                 md:HintAssist.Hint="{Binding [ShcGrowthHint], Source={x:Static svc:LocalizationService.Instance}}"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding GrowthRate, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,8,0"
+                                 md:HintAssist.Hint="{Binding [ShcDirHint], Source={x:Static svc:LocalizationService.Instance}}"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding DirectionalDistribution, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Margin="4,0,4,0"
+                                 md:HintAssist.Hint="{Binding [ShcLaneHint], Source={x:Static svc:LocalizationService.Instance}}"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding LaneDistribution, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="2" Margin="8,0,0,0"
+                                 md:HintAssist.Hint="{Binding [ShcAcModulusHint], Source={x:Static svc:LocalizationService.Instance}}"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding ACModulusPsi, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                </StackPanel>
+            </md:Card>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
