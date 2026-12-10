@@ -586,6 +586,74 @@ public class PavementDesignerResult
     public List<string> Notes { get; set; } = new();
 }
 
+public class AcpaToolsInputs : INotifyPropertyChanged
+{
+    // 1. Evaporation Rate (ACI 305R / Menzel) — metric defaults tailored for hot weather (e.g. KSA)
+    private double _airTempC = 38.0;                 // °C
+    private double _concreteTempC = 32.0;            // °C
+    private double _relativeHumidityPct = 25.0;      // %
+    private double _windSpeedKmh = 18.0;             // km/h
+
+    // 2. Composite k-Value (ACPA / AASHTO)
+    private double _subgradeCbr = 8.0;               // %
+    private double _subbaseThicknessMm = 150.0;      // mm
+    private double _subbaseModulusPsi = 30000.0;     // psi (30k granular, 350k ATB, 700k CTB, 1.5M LCB)
+    private string _subbasePreset = "Granular Base (E = 30,000 psi)";
+
+    // 3. ACPA Quick ESAL Calculator
+    private double _aadt = 12000;                    // vehicles/day (both directions)
+    private double _percentTrucks = 12.0;            // %
+    private double _directionalPct = 50.0;           // %
+    private double _lanePct = 90.0;                  // %
+    private int _designLifeYears = 20;
+    private double _growthRatePct = 3.0;             // %
+    private string _roadClass = "Minor Arterial (Flex TF=0.85 / Rigid TF=1.25)";
+
+    public double AirTempC { get => _airTempC; set { _airTempC = value; OnPropertyChanged(); } }
+    public double ConcreteTempC { get => _concreteTempC; set { _concreteTempC = value; OnPropertyChanged(); } }
+    public double RelativeHumidityPct { get => _relativeHumidityPct; set { _relativeHumidityPct = value; OnPropertyChanged(); } }
+    public double WindSpeedKmh { get => _windSpeedKmh; set { _windSpeedKmh = value; OnPropertyChanged(); } }
+
+    public double SubgradeCbr { get => _subgradeCbr; set { _subgradeCbr = value; OnPropertyChanged(); } }
+    public double SubbaseThicknessMm { get => _subbaseThicknessMm; set { _subbaseThicknessMm = value; OnPropertyChanged(); } }
+    public double SubbaseModulusPsi { get => _subbaseModulusPsi; set { _subbaseModulusPsi = value; OnPropertyChanged(); } }
+    public string SubbasePreset { get => _subbasePreset; set { _subbasePreset = value; OnPropertyChanged(); } }
+
+    public double AADT { get => _aadt; set { _aadt = value; OnPropertyChanged(); } }
+    public double PercentTrucks { get => _percentTrucks; set { _percentTrucks = value; OnPropertyChanged(); } }
+    public double DirectionalPct { get => _directionalPct; set { _directionalPct = value; OnPropertyChanged(); } }
+    public double LanePct { get => _lanePct; set { _lanePct = value; OnPropertyChanged(); } }
+    public int DesignLifeYears { get => _designLifeYears; set { _designLifeYears = value; OnPropertyChanged(); } }
+    public double GrowthRatePct { get => _growthRatePct; set { _growthRatePct = value; OnPropertyChanged(); } }
+    public string RoadClass { get => _roadClass; set { _roadClass = value; OnPropertyChanged(); } }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    protected void OnPropertyChanged([CallerMemberName] string? name = null)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+}
+
+public class AcpaToolsResult
+{
+    // 1. Evaporation Rate
+    public double EvaporationRateKgM2Hr { get; set; }
+    public double EvaporationRateLbFt2Hr { get; set; }
+    public string EvaporationRiskLevel { get; set; } = "";
+    public string EvaporationRecommendation { get; set; } = "";
+
+    // 2. Composite k-Value
+    public double SubgradeMrPsi { get; set; }
+    public double SubgradeKPci { get; set; }
+    public double CompositeKPci { get; set; }
+    public double CompositeKMpaPerM { get; set; }
+
+    // 3. ACPA Quick ESAL
+    public double AdttDesignLane { get; set; }
+    public double FlexibleEsalMillions { get; set; }
+    public double RigidEsalMillions { get; set; }
+
+    public List<string> Notes { get; set; } = new();
+}
+
 public class PavementProject
 {
     public string ProjectName { get; set; } = "New Pavement Design";
@@ -608,6 +676,7 @@ public class PavementProject
     public AxleLoadInputs AxleLoad { get; set; } = new();
     public GeogridInputs Geogrid { get; set; } = new();
     public PavementDesignerInputs PaveDesigner { get; set; } = new();
+    public AcpaToolsInputs AcpaTools { get; set; } = new();
 
     public FlexibleResult? FlexibleResult { get; set; }
     public RigidResult? RigidResult { get; set; }
@@ -618,4 +687,5 @@ public class PavementProject
     public AxleLoadResult? AxleLoadResult { get; set; }
     public GeogridResult? GeogridResult { get; set; }
     public PavementDesignerResult? PaveDesignerResult { get; set; }
+    public AcpaToolsResult? AcpaToolsResult { get; set; }
 }

@@ -1,0 +1,117 @@
+<UserControl x:Class="PavementDesignApp.Views.AcpaToolsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:svc="clr-namespace:PavementDesignApp.Services">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
+        <StackPanel>
+            <TextBlock Text="{Binding [AcpaToolsHeader], Source={x:Static svc:LocalizationService.Instance}}"
+                       Style="{StaticResource MaterialDesignHeadline6TextBlock}" Margin="0,0,0,16" TextWrapping="Wrap" />
+
+            <!-- 1. Concrete Evaporation Rate (ACI 305R / Menzel) -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="{Binding [AcpaEvapCard], Source={x:Static svc:LocalizationService.Instance}}"
+                               Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,6,0" md:HintAssist.Hint="Air Temp Ta (°C)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding AirTempC, StringFormat=N1, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Margin="3,0" md:HintAssist.Hint="Concrete Temp Tc (°C)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding ConcreteTempC, StringFormat=N1, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="2" Margin="3,0" md:HintAssist.Hint="Relative Humidity (%)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding RelativeHumidityPct, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="3" Margin="6,0,0,0" md:HintAssist.Hint="Wind Speed (km/h)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding WindSpeedKmh, StringFormat=N1, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                    <TextBlock Text="ACI 305R threshold: &lt; 0.50 kg/m²/hr Low | 0.50–1.00 Moderate | &gt; 1.00 High Risk (plastic shrinkage cracking likely)."
+                               FontSize="11" Margin="0,8,0,0" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                </StackPanel>
+            </md:Card>
+
+            <!-- 2. Subgrade & Composite k-Value -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="{Binding [AcpaKValCard], Source={x:Static svc:LocalizationService.Instance}}"
+                               Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.4*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox Grid.Column="0" x:Name="SubbasePresetCombo" Margin="0,0,6,0"
+                                  md:HintAssist.Hint="Subbase Type Preset"
+                                  Style="{StaticResource MaterialDesignFloatingHintComboBox}"
+                                  SelectedItem="{Binding SubbasePreset, Mode=TwoWay}"
+                                  SelectionChanged="SubbasePresetCombo_SelectionChanged" />
+                        <TextBox Grid.Column="1" Margin="3,0" md:HintAssist.Hint="Subgrade CBR (%)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding SubgradeCbr, StringFormat=N1, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="2" Margin="3,0" md:HintAssist.Hint="Subbase Thick. (mm)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding SubbaseThicknessMm, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="3" Margin="6,0,0,0" md:HintAssist.Hint="Subbase Modulus (psi)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding SubbaseModulusPsi, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                </StackPanel>
+            </md:Card>
+
+            <!-- 3. ACPA Quick ESAL Calculator -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="{Binding [AcpaEsalCard], Source={x:Static svc:LocalizationService.Instance}}"
+                               Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.6*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox Grid.Column="0" x:Name="RoadClassCombo" Margin="0,0,8,0"
+                                  md:HintAssist.Hint="Roadway Functional Class (Truck Factors)"
+                                  Style="{StaticResource MaterialDesignFloatingHintComboBox}"
+                                  SelectedItem="{Binding RoadClass, Mode=TwoWay}" />
+                        <TextBox Grid.Column="1" Margin="4,0" md:HintAssist.Hint="AADT (veh/day, 2-way)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding AADT, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="2" Margin="8,0,0,0" md:HintAssist.Hint="Percent Trucks (%)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding PercentTrucks, StringFormat=N1, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,6,0" md:HintAssist.Hint="Directional (%)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding DirectionalPct, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Margin="3,0" md:HintAssist.Hint="Design Lane (%)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding LanePct, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="2" Margin="3,0" md:HintAssist.Hint="Design Life (yrs)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding DesignLifeYears, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="3" Margin="6,0,0,0" md:HintAssist.Hint="Growth Rate (%)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding GrowthRatePct, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                </StackPanel>
+            </md:Card>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

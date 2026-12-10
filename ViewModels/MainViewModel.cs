@@ -17,6 +17,7 @@ public enum ActiveSection
     AxleLoad,
     Geogrid,
     PaveDesigner,
+    AcpaTools,
     Flexible,
     Rigid,
     PcaRigid,
@@ -94,6 +95,7 @@ public class MainViewModel : INotifyPropertyChanged
     public bool IsAxleLoad { get => ActiveSection == ActiveSection.AxleLoad; set { if (value) ActiveSection = ActiveSection.AxleLoad; } }
     public bool IsGeogrid { get => ActiveSection == ActiveSection.Geogrid; set { if (value) ActiveSection = ActiveSection.Geogrid; } }
     public bool IsPaveDesigner { get => ActiveSection == ActiveSection.PaveDesigner; set { if (value) ActiveSection = ActiveSection.PaveDesigner; } }
+    public bool IsAcpaTools { get => ActiveSection == ActiveSection.AcpaTools; set { if (value) ActiveSection = ActiveSection.AcpaTools; } }
     public bool IsFlexible { get => ActiveSection == ActiveSection.Flexible; set { if (value) ActiveSection = ActiveSection.Flexible; } }
     public bool IsRigid { get => ActiveSection == ActiveSection.Rigid; set { if (value) ActiveSection = ActiveSection.Rigid; } }
     public bool IsPcaRigid { get => ActiveSection == ActiveSection.PcaRigid; set { if (value) ActiveSection = ActiveSection.PcaRigid; } }
@@ -112,13 +114,14 @@ public class MainViewModel : INotifyPropertyChanged
     public AxleLoadResult? AxleResult => Project.AxleLoadResult;
     public GeogridResult? GeogridResult => Project.GeogridResult;
     public PavementDesignerResult? PaveDesignerResult => Project.PaveDesignerResult;
+    public AcpaToolsResult? AcpaToolsResult => Project.AcpaToolsResult;
     public FlexibleResult? FlexResult => Project.FlexibleResult;
     public RigidResult? RigidResult => Project.RigidResult;
     public PcaRigidResult? PcaResult => Project.PcaRigidResult;
     public MepdgLiteResult? MepdgResult => Project.MepdgLiteResult;
     public LccaResult? LccaResult => Project.LccaResult;
 
-    public bool HasNoResults => ShcResult == null && AxleResult == null && GeogridResult == null && PaveDesignerResult == null && FlexResult == null && RigidResult == null && PcaResult == null && MepdgResult == null && LccaResult == null;
+    public bool HasNoResults => ShcResult == null && AxleResult == null && GeogridResult == null && PaveDesignerResult == null && AcpaToolsResult == null && FlexResult == null && RigidResult == null && PcaResult == null && MepdgResult == null && LccaResult == null;
 
     private void ToggleLanguage()
     {
@@ -223,6 +226,18 @@ public class MainViewModel : INotifyPropertyChanged
         SnackbarMessageQueue.Enqueue(Loc.IsArabic ? "تم إكمال تصميم الرصف الخرساني (ACI 330 / ACPA)." : "PavementDesigner calculation complete.");
     }
 
+    public void RunAcpaTools()
+    {
+        Project.AcpaToolsResult = AcpaToolsEngine.Evaluate(Project.AcpaTools, Project.Traffic);
+        RefreshResults();
+        ActiveSection = ActiveSection.Results;
+        var a = Project.AcpaToolsResult;
+        StatusMessage = Loc.IsArabic
+            ? $"أدوات ACPA — التبخر {a.EvaporationRateKgM2Hr:F2} kg/m²/hr ({a.EvaporationRiskLevel}) | k المكافئ = {a.CompositeKPci:N0} pci | ESAL مرن {a.FlexibleEsalMillions:F2}M / صلب {a.RigidEsalMillions:F2}M."
+            : $"ACPA Tools — Evap {a.EvaporationRateKgM2Hr:F2} kg/m²/hr ({a.EvaporationRiskLevel}) | Composite k = {a.CompositeKPci:N0} pci | Flex ESAL {a.FlexibleEsalMillions:F2}M / Rigid {a.RigidEsalMillions:F2}M.";
+        SnackbarMessageQueue.Enqueue(Loc.IsArabic ? "تم حساب أدوات ACPA ومزامنة ESAL." : "ACPA utilities computed & ESAL synced.");
+    }
+
     public void RunActiveCalculation()
     {
         switch (ActiveSection)
@@ -231,6 +246,7 @@ public class MainViewModel : INotifyPropertyChanged
             case ActiveSection.AxleLoad: RunAxleLoadCalculation(); break;
             case ActiveSection.Geogrid: RunGeogridDesign(); break;
             case ActiveSection.PaveDesigner: RunPavementDesigner(); break;
+            case ActiveSection.AcpaTools: RunAcpaTools(); break;
             case ActiveSection.Flexible: RunFlexibleDesign(); break;
             case ActiveSection.Rigid: RunRigidDesign(); break;
             case ActiveSection.PcaRigid: RunPcaRigidDesign(); break;
@@ -397,6 +413,7 @@ public class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(IsAxleLoad));
         OnPropertyChanged(nameof(IsGeogrid));
         OnPropertyChanged(nameof(IsPaveDesigner));
+        OnPropertyChanged(nameof(IsAcpaTools));
         OnPropertyChanged(nameof(IsFlexible));
         OnPropertyChanged(nameof(IsRigid));
         OnPropertyChanged(nameof(IsPcaRigid));
@@ -412,6 +429,7 @@ public class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(AxleResult));
         OnPropertyChanged(nameof(GeogridResult));
         OnPropertyChanged(nameof(PaveDesignerResult));
+        OnPropertyChanged(nameof(AcpaToolsResult));
         OnPropertyChanged(nameof(FlexResult));
         OnPropertyChanged(nameof(RigidResult));
         OnPropertyChanged(nameof(PcaResult));

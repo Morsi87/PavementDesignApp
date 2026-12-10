@@ -91,6 +91,12 @@
                                          Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
                                          Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
                                          HorizontalContentAlignment="Left" Padding="12,0,0,0" />
+                            <RadioButton Content="{Binding Loc[NavAcpaTools]}"
+                                         GroupName="NavSection"
+                                         IsChecked="{Binding IsAcpaTools, Mode=TwoWay}"
+                                         Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
+                                         Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
+                                         HorizontalContentAlignment="Left" Padding="12,0,0,0" />
                             <RadioButton Content="{Binding Loc[NavFlexible]}"
                                          GroupName="NavSection"
                                          IsChecked="{Binding IsFlexible, Mode=TwoWay}"
@@ -167,6 +173,9 @@
                     </Grid>
                     <Grid Visibility="{Binding IsPaveDesigner, Converter={StaticResource BoolToVisibility}}">
                         <views:PavementDesignerView DataContext="{Binding Project.PaveDesigner}" />
+                    </Grid>
+                    <Grid Visibility="{Binding IsAcpaTools, Converter={StaticResource BoolToVisibility}}">
+                        <views:AcpaToolsView DataContext="{Binding Project.AcpaTools}" />
                     </Grid>
                     <Grid Visibility="{Binding IsFlexible, Converter={StaticResource BoolToVisibility}}">
                         <views:FlexibleDesignView DataContext="{Binding Project.Flexible}" />

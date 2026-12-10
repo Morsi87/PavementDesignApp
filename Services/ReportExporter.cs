@@ -282,6 +282,16 @@ public static class ReportExporter
             sb.AppendLine("</table>");
         }
 
+        if (p.AcpaToolsResult is { } acpa)
+        {
+            sb.AppendLine($"<h2>{(ar ? "10. أدوات ACPA الحقلية والهندسية (معدل التبخر ACI 305R · معامل k المكافئ · ESAL)" : "10. ACPA Engineering Utilities (ACI 305R Evaporation Rate · Composite k-Value · ESAL)")}</h2>");
+            sb.AppendLine("<table>");
+            sb.AppendLine($"<tr><th>{(ar ? "معدل التبخر (ACI 305R)" : "Evaporation Rate (ACI 305R)")}</th><th>{(ar ? "تقييم المخاطر" : "Plastic Shrinkage Risk")}</th><th>{(ar ? "معامل k المكافئ" : "Composite k-Value")}</th><th>{(ar ? "ESAL المرن" : "Flexible ESAL")}</th><th>{(ar ? "ESAL الصلب" : "Rigid ESAL")}</th></tr>");
+            sb.AppendLine($"<tr><td><strong>{acpa.EvaporationRateKgM2Hr:F2} kg/m²/hr</strong> ({acpa.EvaporationRateLbFt2Hr:F3} lb/ft²/hr)</td><td>{E(acpa.EvaporationRiskLevel)}</td><td><strong>{acpa.CompositeKPci:N0} pci</strong> ({acpa.CompositeKMpaPerM:F1} MPa/m)</td><td>{acpa.FlexibleEsalMillions:F2} M</td><td>{acpa.RigidEsalMillions:F2} M</td></tr>");
+            sb.AppendLine("</table>");
+            sb.AppendLine($"<p><strong>{(ar ? "توصية الصب في الأجواء الحارة:" : "Hot-Weather Curing Recommendation:")}</strong> {E(acpa.EvaporationRecommendation)}</p>");
+        }
+
         // ===== SIGN-OFF BLOCK =====
         sb.AppendLine("<div class='signoff'>");
         sb.AppendLine($"<h2>{(ar ? "الاعتماد والتوقيعات" : "Approval & Sign-Off")}</h2>");
