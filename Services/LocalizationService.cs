@@ -63,6 +63,7 @@ public class LocalizationService : INotifyPropertyChanged
 
         ["NavDesignModules"] = "DESIGN MODULES",
         ["NavShc308"] = "SHC 308 (Empirical + ME)",
+        ["NavAxleLoad"] = "AxleLoad (Mixed Fleet)",
         ["NavFlexible"] = "AASHTO 93 Flexible",
         ["NavRigid"] = "AASHTO 93 Rigid",
         ["NavPcaRigid"] = "PCA Rigid (StreetPave)",
@@ -109,6 +110,10 @@ public class LocalizationService : INotifyPropertyChanged
         ["LccaHeader"] = "LIFE-CYCLE COST ANALYSIS (LCCA — FHWA REALCOST)",
         ["ChartsHeader"] = "DESIGN SENSITIVITY CHARTS",
         ["TrafficHeader"] = "TRAFFIC & AXLE LOAD PARAMETERS (SHARED)",
+        ["AxleHeader"] = "AXLELOAD CALCULATOR — MIXED FLEET (AASHTO 80 kN · EU 100 kN · LCPC 130 kN)",
+        ["AxleSettingsCard"] = "REFERENCE GUIDELINE & DAMAGE PARAMETERS",
+        ["AxleFleetCard"] = "MIXED VEHICLE / AXLE FLEET TABLE",
+        ["AxleSyncBtn"] = "Compute & Sync to Project W18",
 
         ["NoResultsTitle"] = "No design results yet",
         ["NoResultsDesc"] = "Choose a design module (SHC 308, AASHTO 93, PCA Rigid, MEPDG Lite, or LCCA) and click 'Compute Design'.",
@@ -133,6 +138,7 @@ public class LocalizationService : INotifyPropertyChanged
 
         ["NavDesignModules"] = "وحدات التصميم",
         ["NavShc308"] = "الكود السعودي SHC 308",
+        ["NavAxleLoad"] = "حاسبة أحمال المحاور (AxleLoad)",
         ["NavFlexible"] = "رصف مرن (AASHTO 93)",
         ["NavRigid"] = "رصف صلب (AASHTO 93)",
         ["NavPcaRigid"] = "رصف صلب (PCA / StreetPave)",
@@ -179,6 +185,10 @@ public class LocalizationService : INotifyPropertyChanged
         ["LccaHeader"] = "تحليل تكلفة دورة الحياة (LCCA — FHWA RealCost)",
         ["ChartsHeader"] = "الرسوم البيانية وحساسية التصميم",
         ["TrafficHeader"] = "بيانات المرور وأحمال المحاور (مشترك)",
+        ["AxleHeader"] = "حاسبة أحمال المحاور المختلطة — AxleLoad (AASHTO 80 kN · EU 100 kN · LCPC 130 kN)",
+        ["AxleSettingsCard"] = "المعيار المرجعي ومعاملات الضرر",
+        ["AxleFleetCard"] = "جدول الأسطول المختلط وأحمال المحاور",
+        ["AxleSyncBtn"] = "حساب ومزامنة مع W18 للمشروع",
 
         ["NoResultsTitle"] = "لا توجد نتائج تصميم بعد",
         ["NoResultsDesc"] = "اختر وحدة تصميم (SHC 308 أو AASHTO 93 أو PCA أو MEPDG Lite أو LCCA) ثم اضغط «حساب التصميم».",

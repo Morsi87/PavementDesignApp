@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
@@ -351,6 +352,98 @@ public class Shc308Result
     public List<string> Notes { get; set; } = new();
 }
 
+public enum AxleLoadStandard
+{
+    Aashto80kN,
+    Eu100kN,
+    Lcpc130kN
+}
+
+public enum AxleConfiguration
+{
+    Single,
+    Tandem,
+    Tridem
+}
+
+public enum WheelType
+{
+    Dual,
+    Single
+}
+
+public class AxleLoadItem : INotifyPropertyChanged
+{
+    private string _description = "20t Truck — Rear Single";
+    private AxleConfiguration _axleConfig = AxleConfiguration.Single;
+    private WheelType _wheelConfig = WheelType.Dual;
+    private double _axleLoadKn = 127.5;
+    private double _tireWidthCm = 25.0;
+    private double _passes = 500000;
+    private double _lef;
+    private double _equivalentPasses;
+
+    public string Description { get => _description; set { _description = value; OnPropertyChanged(); } }
+    public AxleConfiguration AxleConfig { get => _axleConfig; set { _axleConfig = value; OnPropertyChanged(); } }
+    public WheelType WheelConfig { get => _wheelConfig; set { _wheelConfig = value; OnPropertyChanged(); } }
+    public double AxleLoadKn { get => _axleLoadKn; set { _axleLoadKn = value; OnPropertyChanged(); OnPropertyChanged(nameof(AxleLoadTons)); } }
+    public double AxleLoadTons
+    {
+        get => Math.Round(_axleLoadKn / 9.80665, 2);
+        set { _axleLoadKn = Math.Round(value * 9.80665, 1); OnPropertyChanged(); OnPropertyChanged(nameof(AxleLoadKn)); }
+    }
+    public double TireWidthCm { get => _tireWidthCm; set { _tireWidthCm = value; OnPropertyChanged(); } }
+    public double Passes { get => _passes; set { _passes = value; OnPropertyChanged(); } }
+    public double LEF { get => _lef; set { _lef = value; OnPropertyChanged(); } }
+    public double EquivalentPasses { get => _equivalentPasses; set { _equivalentPasses = value; OnPropertyChanged(); } }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    protected void OnPropertyChanged([CallerMemberName] string? name = null)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+}
+
+public class AxleLoadInputs : INotifyPropertyChanged
+{
+    private AxleLoadStandard _standard = AxleLoadStandard.Aashto80kN;
+    private double _damageExponent = 4.0;
+    private double _ruttingLaneFactor = 1.0;
+
+    public AxleLoadInputs()
+    {
+        Items = new ObservableCollection<AxleLoadItem>
+        {
+            new() { Description = "20t 2-Axle Truck — Front", AxleConfig = AxleConfiguration.Single, WheelConfig = WheelType.Single, AxleLoadKn = 68.7, TireWidthCm = 25, Passes = 600000 },
+            new() { Description = "20t 2-Axle Truck — Rear", AxleConfig = AxleConfiguration.Single, WheelConfig = WheelType.Dual, AxleLoadKn = 127.5, TireWidthCm = 25, Passes = 600000 },
+            new() { Description = "Concrete Mixer — Rear Tandem", AxleConfig = AxleConfiguration.Tandem, WheelConfig = WheelType.Dual, AxleLoadKn = 157.0, TireWidthCm = 25, Passes = 250000 },
+            new() { Description = "Light Passenger Vehicles", AxleConfig = AxleConfiguration.Single, WheelConfig = WheelType.Single, AxleLoadKn = 10.0, TireWidthCm = 20, Passes = 2000000 }
+        };
+    }
+
+    public AxleLoadStandard Standard { get => _standard; set { _standard = value; OnPropertyChanged(); } }
+    public double DamageExponent { get => _damageExponent; set { _damageExponent = value; OnPropertyChanged(); } }
+    public double RuttingLaneFactor { get => _ruttingLaneFactor; set { _ruttingLaneFactor = value; OnPropertyChanged(); } }
+    public ObservableCollection<AxleLoadItem> Items { get; set; }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    protected void OnPropertyChanged([CallerMemberName] string? name = null)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+}
+
+public class AxleLoadResult
+{
+    public string ReferenceStandardName { get; set; } = "AASHTO (80 kN)";
+    public double ReferenceAxleKn { get; set; } = 80.0;
+    public double DamageExponent { get; set; } = 4.0;
+    public double TotalRawPasses { get; set; }
+    public double TotalEquivalentPasses { get; set; }
+    public double Equivalent80kN_ESAL_Millions { get; set; }
+    public double Equivalent100kN_EU_Millions { get; set; }
+    public double Equivalent130kN_LCPC_Millions { get; set; }
+    public double WeightedAverageLEF { get; set; }
+    public List<AxleLoadItem> ItemsSnapshot { get; set; } = new();
+    public List<string> Notes { get; set; } = new();
+}
+
 public class PavementProject
 {
     public string ProjectName { get; set; } = "New Pavement Design";
@@ -370,6 +463,7 @@ public class PavementProject
     public MepdgLiteInputs MepdgLite { get; set; } = new();
     public LccaInputs Lcca { get; set; } = new();
     public Shc308Inputs Shc308 { get; set; } = new();
+    public AxleLoadInputs AxleLoad { get; set; } = new();
 
     public FlexibleResult? FlexibleResult { get; set; }
     public RigidResult? RigidResult { get; set; }
@@ -377,4 +471,5 @@ public class PavementProject
     public MepdgLiteResult? MepdgLiteResult { get; set; }
     public LccaResult? LccaResult { get; set; }
     public Shc308Result? Shc308Result { get; set; }
+    public AxleLoadResult? AxleLoadResult { get; set; }
 }

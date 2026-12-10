@@ -136,6 +136,20 @@ public static class ReportExporter
         sb.AppendLine($"<tr><td>{p.Traffic.AnnualTruckVolume:N0} /yr</td><td>{p.Traffic.DesignPeriodYears} yrs</td><td>{p.Traffic.GrowthRate:F2}%</td><td>{p.Traffic.DirectionalDistribution:F0}% / {p.Traffic.LaneDistribution:F0}%</td><td>{p.Traffic.TruckFactor:F3}</td><td><strong>{p.Traffic.DesignESAL:F3} M ESAL</strong></td></tr>");
         sb.AppendLine("</table>");
 
+        // ===== MIXED-FLEET AXLELOAD BREAKDOWN (IF COMPUTED) =====
+        if (p.AxleLoadResult is { } ax && ax.ItemsSnapshot.Count > 0)
+        {
+            sb.AppendLine($"<h3>{(ar ? "جدول تحليل الأسطول المختلط وأحمال المحاور (AxleLoad — AASHTO / EU / LCPC)" : "Mixed-Fleet Axle Load Distribution (NAUE AxleLoad Methodology)")}</h3>");
+            sb.AppendLine("<table>");
+            sb.AppendLine($"<tr><th>{(ar ? "المركبة / المحور" : "Vehicle / Axle")}</th><th>{(ar ? "النوع" : "Config")}</th><th>{(ar ? "العجلات" : "Wheels")}</th><th>{(ar ? "الحمل (kN)" : "Load (kN)")}</th><th>{(ar ? "المرور (N)" : "Passes (N)")}</th><th>LEF</th><th>{(ar ? "المرور المكافئ" : "Equiv. Passes")}</th></tr>");
+            foreach (var it in ax.ItemsSnapshot)
+            {
+                sb.AppendLine($"<tr><td>{E(it.Description)}</td><td>{it.AxleConfig}</td><td>{it.WheelConfig}</td><td>{it.AxleLoadKn:F1} ({it.AxleLoadTons:F1}t)</td><td>{it.Passes:N0}</td><td>{it.LEF:F3}</td><td><strong>{it.EquivalentPasses:N0}</strong></td></tr>");
+            }
+            sb.AppendLine("</table>");
+            sb.AppendLine($"<p><strong>{(ar ? "إجمالي المرور المكافئ:" : "Cross-Standard Equivalent Passes:")}</strong> AASHTO 80 kN = <strong>{ax.Equivalent80kN_ESAL_Millions:F3} M ESAL</strong> | EU 100 kN = <strong>{ax.Equivalent100kN_EU_Millions:F3} M</strong> | LCPC 130 kN = <strong>{ax.Equivalent130kN_LCPC_Millions:F3} M</strong></p>");
+        }
+
         // ===== SECTION 2: SHC 308 DUAL-METHOD (IF COMPUTED) =====
         if (p.Shc308Result is { } shc)
         {

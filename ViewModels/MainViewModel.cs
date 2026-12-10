@@ -14,6 +14,7 @@ namespace PavementDesignApp.ViewModels;
 public enum ActiveSection
 {
     Shc308,
+    AxleLoad,
     Flexible,
     Rigid,
     PcaRigid,
@@ -88,6 +89,7 @@ public class MainViewModel : INotifyPropertyChanged
     }
 
     public bool IsShc308 { get => ActiveSection == ActiveSection.Shc308; set { if (value) ActiveSection = ActiveSection.Shc308; } }
+    public bool IsAxleLoad { get => ActiveSection == ActiveSection.AxleLoad; set { if (value) ActiveSection = ActiveSection.AxleLoad; } }
     public bool IsFlexible { get => ActiveSection == ActiveSection.Flexible; set { if (value) ActiveSection = ActiveSection.Flexible; } }
     public bool IsRigid { get => ActiveSection == ActiveSection.Rigid; set { if (value) ActiveSection = ActiveSection.Rigid; } }
     public bool IsPcaRigid { get => ActiveSection == ActiveSection.PcaRigid; set { if (value) ActiveSection = ActiveSection.PcaRigid; } }
@@ -103,13 +105,14 @@ public class MainViewModel : INotifyPropertyChanged
     }
 
     public Shc308Result? ShcResult => Project.Shc308Result;
+    public AxleLoadResult? AxleResult => Project.AxleLoadResult;
     public FlexibleResult? FlexResult => Project.FlexibleResult;
     public RigidResult? RigidResult => Project.RigidResult;
     public PcaRigidResult? PcaResult => Project.PcaRigidResult;
     public MepdgLiteResult? MepdgResult => Project.MepdgLiteResult;
     public LccaResult? LccaResult => Project.LccaResult;
 
-    public bool HasNoResults => ShcResult == null && FlexResult == null && RigidResult == null && PcaResult == null && MepdgResult == null && LccaResult == null;
+    public bool HasNoResults => ShcResult == null && AxleResult == null && FlexResult == null && RigidResult == null && PcaResult == null && MepdgResult == null && LccaResult == null;
 
     private void ToggleLanguage()
     {
@@ -179,11 +182,23 @@ public class MainViewModel : INotifyPropertyChanged
         SnackbarMessageQueue.Enqueue(Loc.IsArabic ? "تم حساب تكلفة دورة الحياة LCCA." : "LCCA evaluation computed.");
     }
 
+    public void RunAxleLoadCalculation()
+    {
+        Project.AxleLoadResult = AxleLoadEngine.Compute(Project.AxleLoad, Project.Traffic);
+        RefreshResults();
+        var a = Project.AxleLoadResult;
+        StatusMessage = Loc.IsArabic
+            ? $"تم حساب الأسطول المختلط ومزامنة W18 = {a.Equivalent80kN_ESAL_Millions:F3} M (AASHTO 80kN) | EU 100kN = {a.Equivalent100kN_EU_Millions:F3} M."
+            : $"AxleLoad synced — AASHTO 80 kN: {a.Equivalent80kN_ESAL_Millions:F3} M ESAL | EU 100 kN: {a.Equivalent100kN_EU_Millions:F3} M | LCPC 130 kN: {a.Equivalent130kN_LCPC_Millions:F3} M.";
+        SnackbarMessageQueue.Enqueue(Loc.IsArabic ? "تم حساب أحمال المحاور ومزامنة W18." : "AxleLoad computed & synced to project W18.");
+    }
+
     public void RunActiveCalculation()
     {
         switch (ActiveSection)
         {
             case ActiveSection.Shc308: RunShc308Design(); break;
+            case ActiveSection.AxleLoad: RunAxleLoadCalculation(); break;
             case ActiveSection.Flexible: RunFlexibleDesign(); break;
             case ActiveSection.Rigid: RunRigidDesign(); break;
             case ActiveSection.PcaRigid: RunPcaRigidDesign(); break;
@@ -347,6 +362,7 @@ public class MainViewModel : INotifyPropertyChanged
     private void RefreshNavigation()
     {
         OnPropertyChanged(nameof(IsShc308));
+        OnPropertyChanged(nameof(IsAxleLoad));
         OnPropertyChanged(nameof(IsFlexible));
         OnPropertyChanged(nameof(IsRigid));
         OnPropertyChanged(nameof(IsPcaRigid));
@@ -359,6 +375,7 @@ public class MainViewModel : INotifyPropertyChanged
     private void RefreshResults()
     {
         OnPropertyChanged(nameof(ShcResult));
+        OnPropertyChanged(nameof(AxleResult));
         OnPropertyChanged(nameof(FlexResult));
         OnPropertyChanged(nameof(RigidResult));
         OnPropertyChanged(nameof(PcaResult));

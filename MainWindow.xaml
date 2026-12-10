@@ -73,6 +73,12 @@
                                          Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
                                          Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
                                          HorizontalContentAlignment="Left" Padding="12,0,0,0" />
+                            <RadioButton Content="{Binding Loc[NavAxleLoad]}"
+                                         GroupName="NavSection"
+                                         IsChecked="{Binding IsAxleLoad, Mode=TwoWay}"
+                                         Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
+                                         Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
+                                         HorizontalContentAlignment="Left" Padding="12,0,0,0" />
                             <RadioButton Content="{Binding Loc[NavFlexible]}"
                                          GroupName="NavSection"
                                          IsChecked="{Binding IsFlexible, Mode=TwoWay}"
@@ -140,6 +146,9 @@
                 <Grid Grid.Column="1">
                     <Grid Visibility="{Binding IsShc308, Converter={StaticResource BoolToVisibility}}">
                         <views:Shc308View DataContext="{Binding Project.Shc308}" />
+                    </Grid>
+                    <Grid Visibility="{Binding IsAxleLoad, Converter={StaticResource BoolToVisibility}}">
+                        <views:AxleLoadView DataContext="{Binding Project.AxleLoad}" />
                     </Grid>
                     <Grid Visibility="{Binding IsFlexible, Converter={StaticResource BoolToVisibility}}">
                         <views:FlexibleDesignView DataContext="{Binding Project.Flexible}" />
