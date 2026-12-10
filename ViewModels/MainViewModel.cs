@@ -21,6 +21,7 @@ public enum ActiveSection
     AcpaTools,
     Flexible,
     Rigid,
+    RigidTypes,
     PcaRigid,
     MepdgLite,
     Lcca,
@@ -103,6 +104,7 @@ public class MainViewModel : INotifyPropertyChanged
     public bool IsAcpaTools { get => ActiveSection == ActiveSection.AcpaTools; set { if (value) ActiveSection = ActiveSection.AcpaTools; } }
     public bool IsFlexible { get => ActiveSection == ActiveSection.Flexible; set { if (value) ActiveSection = ActiveSection.Flexible; } }
     public bool IsRigid { get => ActiveSection == ActiveSection.Rigid; set { if (value) ActiveSection = ActiveSection.Rigid; } }
+    public bool IsRigidTypes { get => ActiveSection == ActiveSection.RigidTypes; set { if (value) ActiveSection = ActiveSection.RigidTypes; } }
     public bool IsPcaRigid { get => ActiveSection == ActiveSection.PcaRigid; set { if (value) ActiveSection = ActiveSection.PcaRigid; } }
     public bool IsMepdgLite { get => ActiveSection == ActiveSection.MepdgLite; set { if (value) ActiveSection = ActiveSection.MepdgLite; } }
     public bool IsLcca { get => ActiveSection == ActiveSection.Lcca; set { if (value) ActiveSection = ActiveSection.Lcca; } }
@@ -123,11 +125,12 @@ public class MainViewModel : INotifyPropertyChanged
     public AcpaToolsResult? AcpaToolsResult => Project.AcpaToolsResult;
     public FlexibleResult? FlexResult => Project.FlexibleResult;
     public RigidResult? RigidResult => Project.RigidResult;
+    public RigidTypesResult? RigidTypesResult => Project.RigidTypesResult;
     public PcaRigidResult? PcaResult => Project.PcaRigidResult;
     public MepdgLiteResult? MepdgResult => Project.MepdgLiteResult;
     public LccaResult? LccaResult => Project.LccaResult;
 
-    public bool HasNoResults => ShcResult == null && OverlayResult == null && AxleResult == null && GeogridResult == null && PaveDesignerResult == null && AcpaToolsResult == null && FlexResult == null && RigidResult == null && PcaResult == null && MepdgResult == null && LccaResult == null;
+    public bool HasNoResults => ShcResult == null && OverlayResult == null && AxleResult == null && GeogridResult == null && PaveDesignerResult == null && AcpaToolsResult == null && FlexResult == null && RigidResult == null && RigidTypesResult == null && PcaResult == null && MepdgResult == null && LccaResult == null;
 
     private void ToggleLanguage()
     {
@@ -265,6 +268,16 @@ public class MainViewModel : INotifyPropertyChanged
         SnackbarMessageQueue.Enqueue(Loc.IsArabic ? "تم حساب طبقة إعادة التأهيل (Overlay)." : "Overlay rehabilitation design computed.");
     }
 
+    public void RunRigidTypesDesign()
+    {
+        Project.RigidTypesResult = RigidTypesEngine.Design(Project.RigidTypes, Project.Traffic);
+        RefreshResults();
+        ActiveSection = ActiveSection.Results;
+        var rt = Project.RigidTypesResult;
+        StatusMessage = $"{rt.TypeDisplayName} — D = {rt.SlabThicknessMm:F0} mm ({rt.SlabThicknessIn:F1}\") | {rt.LongitudinalSteelSpec}";
+        SnackbarMessageQueue.Enqueue(Loc.IsArabic ? $"تم حساب {rt.TypeDisplayName}." : $"{rt.TypeDisplayName} computed.");
+    }
+
     public void RunActiveCalculation()
     {
         switch (ActiveSection)
@@ -277,6 +290,7 @@ public class MainViewModel : INotifyPropertyChanged
             case ActiveSection.AcpaTools: RunAcpaTools(); break;
             case ActiveSection.Flexible: RunFlexibleDesign(); break;
             case ActiveSection.Rigid: RunRigidDesign(); break;
+            case ActiveSection.RigidTypes: RunRigidTypesDesign(); break;
             case ActiveSection.PcaRigid: RunPcaRigidDesign(); break;
             case ActiveSection.MepdgLite: RunMepdgLiteAnalysis(); break;
             case ActiveSection.Lcca: RunLccaAnalysis(); break;
@@ -445,6 +459,7 @@ public class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(IsAcpaTools));
         OnPropertyChanged(nameof(IsFlexible));
         OnPropertyChanged(nameof(IsRigid));
+        OnPropertyChanged(nameof(IsRigidTypes));
         OnPropertyChanged(nameof(IsPcaRigid));
         OnPropertyChanged(nameof(IsMepdgLite));
         OnPropertyChanged(nameof(IsLcca));
@@ -462,6 +477,7 @@ public class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(AcpaToolsResult));
         OnPropertyChanged(nameof(FlexResult));
         OnPropertyChanged(nameof(RigidResult));
+        OnPropertyChanged(nameof(RigidTypesResult));
         OnPropertyChanged(nameof(PcaResult));
         OnPropertyChanged(nameof(MepdgResult));
         OnPropertyChanged(nameof(LccaResult));

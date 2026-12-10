@@ -439,6 +439,54 @@
                 </md:Card>
             </StackPanel>
 
+            <!-- 2b. Rigid Pavement Types (JPCP / JRCP / CRCP / RCC) Results -->
+            <StackPanel Visibility="{Binding RigidTypesResult, Converter={StaticResource NullToVisibility}}">
+                <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                    <StackPanel Margin="16">
+                        <TextBlock Text="{Binding RigidTypesResult.TypeDisplayName}" Style="{StaticResource MaterialDesignHeadline6TextBlock}" Margin="0,0,0,16" TextWrapping="Wrap" />
+
+                        <UniformGrid Columns="4">
+                            <md:Card Margin="0,0,6,0" UniformCornerRadius="6">
+                                <StackPanel Margin="12">
+                                    <TextBlock Text="SLAB THICKNESS D" Style="{StaticResource MaterialDesignCaptionTextBlock}" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                                    <TextBlock Text="{Binding RigidTypesResult.SlabThicknessMm, StringFormat='{}{0:F0} mm'}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource PrimaryHueMidBrush}" />
+                                    <TextBlock Text="{Binding RigidTypesResult.SlabThicknessIn, StringFormat='{}{0:F1} in (J={0})'}" FontSize="11" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                                </StackPanel>
+                            </md:Card>
+                            <md:Card Margin="3,0" UniformCornerRadius="6">
+                                <StackPanel Margin="12">
+                                    <TextBlock Text="LONGITUDINAL STEEL" Style="{StaticResource MaterialDesignCaptionTextBlock}" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                                    <TextBlock Text="{Binding RigidTypesResult.SteelRatioPercent, StringFormat='ρ = {0:F2}%'}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource SecondaryHueMidBrush}" />
+                                    <TextBlock Text="{Binding RigidTypesResult.LongitudinalSteelSpec}" FontSize="10.5" Foreground="{DynamicResource MaterialDesignBodyLight}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </md:Card>
+                            <md:Card Margin="3,0" UniformCornerRadius="6">
+                                <StackPanel Margin="12">
+                                    <TextBlock Text="DOWELS / LIFTS" Style="{StaticResource MaterialDesignCaptionTextBlock}" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                                    <TextBlock Text="{Binding RigidTypesResult.DowelOrLiftSpec}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </md:Card>
+                            <md:Card Margin="6,0,0,0" UniformCornerRadius="6">
+                                <StackPanel Margin="12">
+                                    <TextBlock Text="TRANSVERSE / TIE BARS" Style="{StaticResource MaterialDesignCaptionTextBlock}" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                                    <TextBlock Text="{Binding RigidTypesResult.TransverseOrTieSpec}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </md:Card>
+                        </UniformGrid>
+
+                        <Expander Header="Rigid Pavement Type Design Notes" Margin="0,12,0,0" IsExpanded="True">
+                            <ItemsControl ItemsSource="{Binding RigidTypesResult.Notes}" Margin="0,8,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" Margin="4,0,0,4" FontSize="12" TextWrapping="Wrap" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Expander>
+                    </StackPanel>
+                </md:Card>
+            </StackPanel>
+
             <!-- 3. PCA Rigid Results -->
             <StackPanel Visibility="{Binding PcaResult, Converter={StaticResource NullToVisibility}}">
                 <md:Card Margin="0,0,0,16" UniformCornerRadius="8">

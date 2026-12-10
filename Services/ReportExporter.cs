@@ -407,6 +407,14 @@ table.signoff td {{ height: 24px; }}
             sb.AppendLine("</tbody></table>");
         }
 
+        if (p.RigidTypesResult is { } rt)
+        {
+            sb.AppendLine($"<h2>{secNum++}. {E(rt.TypeDisplayName)}</h2>");
+            sb.AppendLine("<table class='data'><thead><tr><th>Slab Thickness D</th><th>Load Transfer J</th><th>Longitudinal Reinforcement</th><th>Dowels / Lift Strategy</th><th>Tie Bars / Transverse</th></tr></thead><tbody>");
+            sb.AppendLine($"<tr><td><strong>{rt.SlabThicknessMm:F0} mm ({rt.SlabThicknessIn:F1}&quot;)</strong></td><td>{rt.LoadTransferJUsed:F1}</td><td>{E(rt.LongitudinalSteelSpec)}</td><td>{E(rt.DowelOrLiftSpec)}</td><td>{E(rt.TransverseOrTieSpec)}</td></tr>");
+            sb.AppendLine("</tbody></table>");
+        }
+
         if (p.PcaRigidResult is { } pca)
         {
             sb.AppendLine($"<h2>{secNum++}. PCA (1984) Rigid Fatigue, Erosion &amp; Westergaard Check</h2>");

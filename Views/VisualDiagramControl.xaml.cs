@@ -36,6 +36,7 @@ namespace PavementDesignApp.Views
                 or nameof(MainViewModel.OverlayResult)
                 or nameof(MainViewModel.FlexResult)
                 or nameof(MainViewModel.RigidResult)
+                or nameof(MainViewModel.RigidTypesResult)
                 or nameof(MainViewModel.PcaResult)
                 or nameof(MainViewModel.MepdgResult)
                 or nameof(MainViewModel.GeogridResult)
@@ -70,6 +71,9 @@ namespace PavementDesignApp.Views
                 case ActiveSection.PcaRigid:
                 case ActiveSection.PaveDesigner:
                     DrawRigidSlabSchematic(ar);
+                    break;
+                case ActiveSection.RigidTypes:
+                    DrawRigidTypesSchematic(ar);
                     break;
                 case ActiveSection.MepdgLite:
                     DrawMepdgStrainSchematic(ar);
@@ -433,6 +437,87 @@ namespace PavementDesignApp.Views
             // Subgrade
             DrawBox(x, y, w, 355 - y, Color.FromRgb(148, 82, 46), Color.FromRgb(92, 45, 22));
             DrawText(x + 12, y + 22, "Existing Subgrade (CBR / Mr)", 10.5, Colors.White, true);
+        }
+
+        // 9. Rigid Pavement Types (JPCP / JRCP / CRCP / RCC) Schematic
+        private void DrawRigidTypesSchematic(bool ar)
+        {
+            var rt = _vm!.RigidTypesResult;
+            var type = rt?.PavementType ?? _vm.Project.RigidTypes.PavementType;
+            var u = UnitSystemService.Instance;
+            double dMm = rt?.SlabThicknessMm ?? 230;
+
+            DiagramTitle.Text = ar
+                ? $"تفاصيل التسليح والفواصل — {type}"
+                : $"RIGID TYPE DETAILING — {type}";
+            FormulaTitle.Text = type switch
+            {
+                Models.RigidPavementType.CRCP_ContinuouslyReinforced => "CRCP CRACK SPACING & CONTINUOUS STEEL",
+                Models.RigidPavementType.JRCP_JointedReinforced => "JRCP SUBGRADE DRAG STEEL (AASHTO 93)",
+                Models.RigidPavementType.RCC_RollerCompacted => "RCC COMPACTED LIFT & AGGREGATE INTERLOCK",
+                _ => "JPCP JOINT SPACING, DOWELS & TIE BARS"
+            };
+            FormulaText.Text = type switch
+            {
+                Models.RigidPavementType.CRCP_ContinuouslyReinforced => "ρ = 0.60–0.85% | X̄ = 1.1–2.4 m | CW ≤ 0.50 mm",
+                Models.RigidPavementType.JRCP_JointedReinforced => "As = (γc · D · L · f) / (2 · fs_allow)",
+                Models.RigidPavementType.RCC_RollerCompacted => "Zero-slump RCC | Saw-cut D/4 | 2 lifts if D > 250 mm",
+                _ => "L_max ≤ 24·D (≤ 4.5 m) | As_tie = γc·D·L'·f / fs"
+            };
+            SummaryText.Text = rt != null
+                ? $"D = {u.FormatLenFromMm(rt.SlabThicknessMm)} | {rt.LongitudinalSteelSpec}"
+                : (ar ? "اختر النوع (JPCP / JRCP / CRCP / RCC) واضغط حساب التصميم." : "Select JPCP, JRCP, CRCP, or RCC and click Compute Design.");
+
+            DrawWheelLoad(145, 42, "W18");
+            double x = 35, y = 96, w = 320, slabH = 82;
+
+            if (type == Models.RigidPavementType.CRCP_ContinuouslyReinforced)
+            {
+                // Continuous slab with tight hairlines & continuous blue longitudinal steel
+                DrawBox(x, y, w, slabH, Color.FromRgb(203, 213, 225), Color.FromRgb(51, 65, 85));
+                DrawLine(x + 8, y + slabH * 0.42, x + w - 8, y + slabH * 0.42, Color.FromRgb(37, 99, 235), 4);
+                // Tight controlled transverse cracks
+                for (int cx = 95; cx <= 295; cx += 65)
+                    DrawLine(cx, y, cx + 3, y + slabH, Color.FromRgb(100, 116, 139), 1.2, dashed: true);
+                DrawText(x + 12, y + 8, "CRCP — Continuous Longitudinal Rebar (No Joints)", 10, Color.FromRgb(30, 58, 138), true);
+            }
+            else if (type == Models.RigidPavementType.JRCP_JointedReinforced)
+            {
+                // Two long slabs with dowel + distributed mesh
+                DrawBox(x, y, 158, slabH, Color.FromRgb(203, 213, 225), Color.FromRgb(51, 65, 85));
+                DrawBox(x + 162, y, 158, slabH, Color.FromRgb(203, 213, 225), Color.FromRgb(51, 65, 85));
+                DrawLine(x + 8, y + 26, x + 150, y + 26, Color.FromRgb(15, 118, 110), 2.5, dashed: true);
+                DrawLine(x + 170, y + 26, x + w - 8, y + 26, Color.FromRgb(15, 118, 110), 2.5, dashed: true);
+                DrawBox(x + 132, y + slabH / 2 - 4, 56, 8, Color.FromRgb(37, 99, 235), Color.FromRgb(30, 58, 138));
+                DrawText(x + 12, y + 6, "JRCP — Distributed Steel Mesh + Dowels", 10, Color.FromRgb(15, 118, 110), true);
+            }
+            else if (type == Models.RigidPavementType.RCC_RollerCompacted)
+            {
+                // Two compacted lifts if > 250mm, else single lift
+                DrawBox(x, y, w, slabH, Color.FromRgb(186, 196, 206), Color.FromRgb(51, 65, 85));
+                if (dMm > 250)
+                    DrawLine(x, y + slabH / 2, x + w, y + slabH / 2, Color.FromRgb(100, 116, 139), 1.5, dashed: true);
+                DrawBox(x + 158, y, 4, 20, Color.FromRgb(30, 41, 59), Color.FromRgb(15, 23, 42));
+                DrawText(x + 12, y + 10, dMm > 250 ? "RCC — Two Compacted Lifts (No Dowels)" : "RCC — Single Compacted Lift (No Dowels)", 10, Color.FromRgb(15, 23, 42), true);
+            }
+            else // JPCP
+            {
+                DrawBox(x, y, 158, slabH, Color.FromRgb(203, 213, 225), Color.FromRgb(51, 65, 85));
+                DrawBox(x + 162, y, 158, slabH, Color.FromRgb(203, 213, 225), Color.FromRgb(51, 65, 85));
+                DrawBox(x + 158, y, 4, 26, Color.FromRgb(30, 41, 59), Color.FromRgb(15, 23, 42));
+                DrawBox(x + 132, y + slabH / 2 - 4, 56, 8, Color.FromRgb(37, 99, 235), Color.FromRgb(30, 58, 138));
+                DrawText(x + 12, y + 10, "JPCP — Plain Panels + Dowels + Tie Bars", 10, Color.FromRgb(15, 23, 42), true);
+            }
+
+            DrawDimension(x + w + 8, y, y + slabH, u.FormatLenShortFromMm(dMm));
+            y += slabH;
+            DrawBox(x, y, w, 46, Color.FromRgb(243, 226, 169), Color.FromRgb(133, 77, 14));
+            DrawText(x + 12, y + 15, "Granular / CTB Subbase (150 mm)", 10.5, Color.FromRgb(30, 27, 24), true);
+            y += 46;
+            for (int sx = 65; sx <= 325; sx += 52) DrawSpring(sx, y, 32, Color.FromRgb(15, 118, 110));
+            y += 32;
+            DrawBox(x, y, w, 50, Color.FromRgb(148, 82, 46), Color.FromRgb(92, 45, 22));
+            DrawText(x + 12, y + 16, "Subgrade Foundation (Composite k)", 10.5, Colors.White, true);
         }
 
         // ===== Drawing Helpers =====

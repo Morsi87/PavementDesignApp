@@ -1,0 +1,110 @@
+<UserControl x:Class="PavementDesignApp.Views.RigidTypesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:models="clr-namespace:PavementDesignApp.Models"
+             xmlns:svc="clr-namespace:PavementDesignApp.Services"
+             xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <UserControl.Resources>
+        <ObjectDataProvider x:Key="RigidTypeValues" MethodName="GetValues" ObjectType="{x:Type sys:Enum}">
+            <ObjectDataProvider.MethodParameters>
+                <x:Type TypeName="models:RigidPavementType" />
+            </ObjectDataProvider.MethodParameters>
+        </ObjectDataProvider>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
+        <StackPanel>
+            <TextBlock Text="{Binding [RigidTypesHeader], Source={x:Static svc:LocalizationService.Instance}}"
+                       Style="{StaticResource MaterialDesignHeadline6TextBlock}" Margin="0,0,0,16" TextWrapping="Wrap" />
+
+            <!-- Pavement Type, Concrete & Subgrade -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="{Binding [RigidTypesSelectCard], Source={x:Static svc:LocalizationService.Instance}}"
+                               Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,12" />
+                    <ComboBox Margin="0,0,0,12"
+                              md:HintAssist.Hint="Rigid Pavement Type (JPCP · JRCP · CRCP · RCC)"
+                              Style="{StaticResource MaterialDesignFloatingHintComboBox}"
+                              ItemsSource="{Binding Source={StaticResource RigidTypeValues}}"
+                              SelectedItem="{Binding PavementType, Mode=TwoWay}" />
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,8,0" md:HintAssist.Hint="Modulus of Rupture Sc' (psi)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding ModulusRupturePsi, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Margin="4,0" md:HintAssist.Hint="Concrete Modulus Ec (psi)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding ConcreteModulusPsi, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="2" Margin="8,0,0,0" md:HintAssist.Hint="Effective Subgrade k (pci)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding CompositeKPci, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,8,0" md:HintAssist.Hint="Reliability R (%)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding Reliability, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Margin="4,0" md:HintAssist.Hint="Std. Deviation So"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding StandardDeviation, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="2" Margin="8,0,0,0" md:HintAssist.Hint="Design ΔPSI"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding DeltaPsi, StringFormat=N1, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                </StackPanel>
+            </md:Card>
+
+            <!-- Reinforcement, Jointing & Friction -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="{Binding [RigidTypesSteelCard], Source={x:Static svc:LocalizationService.Instance}}"
+                               Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,8,0" md:HintAssist.Hint="Lane Width (m)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding LaneWidthM, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Margin="4,0" md:HintAssist.Hint="Tied Lanes Count"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding NumberOfTiedLanes, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="2" Margin="8,0,0,0" md:HintAssist.Hint="Subbase Friction Factor f"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding SubbaseFrictionFactor, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,8,0" md:HintAssist.Hint="JRCP Joint Spacing L (m)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding JrcpJointSpacingM, StringFormat=N1, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Margin="4,0" md:HintAssist.Hint="Steel Yield fy (MPa)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding SteelYieldMpa, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="2" Margin="8,0,0,0" md:HintAssist.Hint="CRCP Temp Drop ΔT (°C)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding TempDropC, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                    <TextBlock Text="Uses shared project W18 to compute slab thickness D, transverse/longitudinal reinforcement, crack control (CRCP), dowels, tie bars, or RCC lift strategy."
+                               FontSize="11" Margin="0,10,0,0" Foreground="{DynamicResource MaterialDesignBodyLight}" TextWrapping="Wrap" />
+                </StackPanel>
+            </md:Card>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

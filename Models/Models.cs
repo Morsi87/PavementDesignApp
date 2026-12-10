@@ -705,6 +705,74 @@ public class OverlayResult
     public List<string> Notes { get; set; } = new();
 }
 
+public enum RigidPavementType
+{
+    JPCP_JointedPlain,
+    JRCP_JointedReinforced,
+    CRCP_ContinuouslyReinforced,
+    RCC_RollerCompacted
+}
+
+public class RigidTypesInputs : INotifyPropertyChanged
+{
+    private RigidPavementType _pavementType = RigidPavementType.JPCP_JointedPlain;
+    private double _modulusRupturePsi = 650.0;       // Sc' (psi)
+    private double _concreteModulusPsi = 4000000.0;  // Ec (psi)
+    private double _compositeKPci = 200.0;           // Effective k (pci)
+    private double _reliability = 90.0;              // %
+    private double _standardDeviation = 0.35;        // So
+    private double _deltaPsi = 2.0;                  // p0 - pt
+    private double _drainageCoeff = 1.0;             // Cd
+    private double _laneWidthM = 3.65;               // m (12 ft)
+    private int _numberOfTiedLanes = 2;
+    private double _jrcpJointSpacingM = 9.0;         // m (30 ft) for JRCP
+    private double _subbaseFrictionFactor = 1.5;     // f (1.5 granular, 2.2 stabilized)
+    private double _steelYieldMpa = 420.0;           // fy (MPa, Grade 60 = 420 MPa)
+    private double _tempDropC = 25.0;                // Seasonal temperature drop ΔT (°C) for CRCP
+    private double _shrinkageStrainMicro = 400.0;    // Drying shrinkage (microstrain) for CRCP
+
+    public RigidPavementType PavementType { get => _pavementType; set { _pavementType = value; OnPropertyChanged(); } }
+    public double ModulusRupturePsi { get => _modulusRupturePsi; set { _modulusRupturePsi = value; OnPropertyChanged(); } }
+    public double ConcreteModulusPsi { get => _concreteModulusPsi; set { _concreteModulusPsi = value; OnPropertyChanged(); } }
+    public double CompositeKPci { get => _compositeKPci; set { _compositeKPci = value; OnPropertyChanged(); } }
+    public double Reliability { get => _reliability; set { _reliability = value; OnPropertyChanged(); } }
+    public double StandardDeviation { get => _standardDeviation; set { _standardDeviation = value; OnPropertyChanged(); } }
+    public double DeltaPsi { get => _deltaPsi; set { _deltaPsi = value; OnPropertyChanged(); } }
+    public double DrainageCoeff { get => _drainageCoeff; set { _drainageCoeff = value; OnPropertyChanged(); } }
+    public double LaneWidthM { get => _laneWidthM; set { _laneWidthM = value; OnPropertyChanged(); } }
+    public int NumberOfTiedLanes { get => _numberOfTiedLanes; set { _numberOfTiedLanes = value; OnPropertyChanged(); } }
+    public double JrcpJointSpacingM { get => _jrcpJointSpacingM; set { _jrcpJointSpacingM = value; OnPropertyChanged(); } }
+    public double SubbaseFrictionFactor { get => _subbaseFrictionFactor; set { _subbaseFrictionFactor = value; OnPropertyChanged(); } }
+    public double SteelYieldMpa { get => _steelYieldMpa; set { _steelYieldMpa = value; OnPropertyChanged(); } }
+    public double TempDropC { get => _tempDropC; set { _tempDropC = value; OnPropertyChanged(); } }
+    public double ShrinkageStrainMicro { get => _shrinkageStrainMicro; set { _shrinkageStrainMicro = value; OnPropertyChanged(); } }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    protected void OnPropertyChanged([CallerMemberName] string? name = null)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+}
+
+public class RigidTypesResult
+{
+    public RigidPavementType PavementType { get; set; }
+    public string TypeDisplayName { get; set; } = "";
+    public double LoadTransferJUsed { get; set; }
+    public double SlabThicknessIn { get; set; }
+    public double SlabThicknessMm { get; set; }
+    public double JointSpacingM { get; set; }
+    public double JointSpacingFt { get; set; }
+    public double SteelRatioPercent { get; set; }            // ρ (%)
+    public double LongitudinalSteelMm2PerM { get; set; }     // As (mm²/m)
+    public string LongitudinalSteelSpec { get; set; } = "";
+    public string TransverseOrTieSpec { get; set; } = "";
+    public string DowelOrLiftSpec { get; set; } = "";
+    public double CrcpCrackSpacingM { get; set; }
+    public double CrcpCrackWidthMm { get; set; }
+    public double CrcpSteelStressMpa { get; set; }
+    public bool MeetsCriteria { get; set; }
+    public List<string> Notes { get; set; } = new();
+}
+
 public class PavementProject
 {
     public string ProjectName { get; set; } = "New Pavement Design";
@@ -729,6 +797,7 @@ public class PavementProject
     public PavementDesignerInputs PaveDesigner { get; set; } = new();
     public AcpaToolsInputs AcpaTools { get; set; } = new();
     public OverlayInputs Overlay { get; set; } = new();
+    public RigidTypesInputs RigidTypes { get; set; } = new();
 
     public FlexibleResult? FlexibleResult { get; set; }
     public RigidResult? RigidResult { get; set; }
@@ -741,4 +810,5 @@ public class PavementProject
     public PavementDesignerResult? PaveDesignerResult { get; set; }
     public AcpaToolsResult? AcpaToolsResult { get; set; }
     public OverlayResult? OverlayResult { get; set; }
+    public RigidTypesResult? RigidTypesResult { get; set; }
 }
