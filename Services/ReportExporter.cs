@@ -415,6 +415,23 @@ table.signoff td {{ height: 24px; }}
             sb.AppendLine("</tbody></table>");
         }
 
+        if (p.AirportFaaResult is { } af)
+        {
+            sb.AppendLine($"<h2>{secNum++}. Airport Pavement Design — FAA AC 150/5320-6G ({E(af.AircraftName)})</h2>");
+            if (af.PavementType == AirportPavementType.Flexible_P401)
+            {
+                sb.AppendLine("<table class='data'><thead><tr><th>P-401 HMA</th><th>P-403 Stabilized</th><th>P-209 Base</th><th>P-154 Subbase</th><th>Total Thickness</th><th>20-yr CDF</th><th>Status</th></tr></thead><tbody>");
+                sb.AppendLine($"<tr><td><strong>{af.SurfaceP401Mm:F0} mm</strong></td><td>{af.StabilizedBaseP403Mm:F0} mm</td><td>{af.CrushedBaseP209Mm:F0} mm</td><td>{af.SubbaseP154Mm:F0} mm</td><td><strong>{af.TotalFlexibleThicknessMm:F0} mm</strong></td><td>{af.CumulativeDamageFactorCDF:F2}</td><td>{(af.MeetsCriteria ? "<span class='badge-pass'>SAFE</span>" : "<span class='badge-fail'>CHECK</span>")}</td></tr>");
+                sb.AppendLine("</tbody></table>");
+            }
+            else
+            {
+                sb.AppendLine("<table class='data'><thead><tr><th>P-501 PCC Slab</th><th>P-306 Econocrete</th><th>P-209 Subbase</th><th>Max Joint Spacing</th><th>Dowels</th><th>20-yr CDF</th><th>Status</th></tr></thead><tbody>");
+                sb.AppendLine($"<tr><td><strong>{af.SlabP501Mm:F0} mm ({af.SlabP501In:F1}&quot;)</strong></td><td>{af.StabilizedSubbaseP306Mm:F0} mm</td><td>{af.RigidSubbaseP209Mm:F0} mm</td><td>{af.MaxJointSpacingM:F1} m</td><td>{E(af.DowelSpec)}</td><td>{af.CumulativeDamageFactorCDF:F2}</td><td>{(af.MeetsCriteria ? "<span class='badge-pass'>SAFE</span>" : "<span class='badge-fail'>CHECK</span>")}</td></tr>");
+                sb.AppendLine("</tbody></table>");
+            }
+        }
+
         if (p.PcaRigidResult is { } pca)
         {
             sb.AppendLine($"<h2>{secNum++}. PCA (1984) Rigid Fatigue, Erosion &amp; Westergaard Check</h2>");

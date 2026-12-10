@@ -773,6 +773,69 @@ public class RigidTypesResult
     public List<string> Notes { get; set; } = new();
 }
 
+public enum AirportPavementType
+{
+    Flexible_P401,
+    Rigid_P501
+}
+
+public class AirportFaaInputs : INotifyPropertyChanged
+{
+    private AirportPavementType _pavementType = AirportPavementType.Flexible_P401;
+    private string _aircraftPreset = "B737-800 / A320 (Code C — 79 t, Dual Wheel D)";
+    private double _grossWeightTons = 79.0;          // MTOW (metric tons)
+    private int _wheelsPerMainGear = 2;              // 1=Single, 2=Dual, 4=Dual-Tandem, 6=Triple-Dual
+    private double _tirePressurePsi = 205.0;         // psi
+    private double _annualDepartures = 6000;         // departures/yr
+    private int _designLifeYears = 20;               // FAA standard 20 years
+    private double _subgradeCbr = 8.0;               // %
+    private double _concreteFlexuralPsi = 650.0;     // P-501 R (psi)
+    private double _concreteModulusPsi = 4000000.0;  // P-501 E (psi)
+
+    public AirportPavementType PavementType { get => _pavementType; set { _pavementType = value; OnPropertyChanged(); } }
+    public string AircraftPreset { get => _aircraftPreset; set { _aircraftPreset = value; OnPropertyChanged(); } }
+    public double GrossWeightTons { get => _grossWeightTons; set { _grossWeightTons = value; OnPropertyChanged(); } }
+    public int WheelsPerMainGear { get => _wheelsPerMainGear; set { _wheelsPerMainGear = value; OnPropertyChanged(); } }
+    public double TirePressurePsi { get => _tirePressurePsi; set { _tirePressurePsi = value; OnPropertyChanged(); } }
+    public double AnnualDepartures { get => _annualDepartures; set { _annualDepartures = value; OnPropertyChanged(); } }
+    public int DesignLifeYears { get => _designLifeYears; set { _designLifeYears = value; OnPropertyChanged(); } }
+    public double SubgradeCbr { get => _subgradeCbr; set { _subgradeCbr = value; OnPropertyChanged(); } }
+    public double ConcreteFlexuralPsi { get => _concreteFlexuralPsi; set { _concreteFlexuralPsi = value; OnPropertyChanged(); } }
+    public double ConcreteModulusPsi { get => _concreteModulusPsi; set { _concreteModulusPsi = value; OnPropertyChanged(); } }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    protected void OnPropertyChanged([CallerMemberName] string? name = null)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+}
+
+public class AirportFaaResult
+{
+    public AirportPavementType PavementType { get; set; }
+    public string AircraftName { get; set; } = "";
+    public double GrossWeightLbs { get; set; }
+    public double SingleWheelLoadLbs { get; set; }
+    public double SubgradeModulusPsi { get; set; }
+    public double CumulativeDamageFactorCDF { get; set; }
+
+    // Flexible (P-401 / P-403 / P-209 / P-154)
+    public double SurfaceP401Mm { get; set; }
+    public double StabilizedBaseP403Mm { get; set; }
+    public double CrushedBaseP209Mm { get; set; }
+    public double SubbaseP154Mm { get; set; }
+    public double TotalFlexibleThicknessMm { get; set; }
+
+    // Rigid (P-501 / P-306 / P-209)
+    public double SlabP501Mm { get; set; }
+    public double SlabP501In { get; set; }
+    public double StabilizedSubbaseP306Mm { get; set; }
+    public double RigidSubbaseP209Mm { get; set; }
+    public double MaxJointSpacingM { get; set; }
+    public string DowelSpec { get; set; } = "";
+
+    public bool MeetsCriteria { get; set; }
+    public List<string> Notes { get; set; } = new();
+}
+
 public class PavementProject
 {
     public string ProjectName { get; set; } = "New Pavement Design";
@@ -798,6 +861,7 @@ public class PavementProject
     public AcpaToolsInputs AcpaTools { get; set; } = new();
     public OverlayInputs Overlay { get; set; } = new();
     public RigidTypesInputs RigidTypes { get; set; } = new();
+    public AirportFaaInputs AirportFaa { get; set; } = new();
 
     public FlexibleResult? FlexibleResult { get; set; }
     public RigidResult? RigidResult { get; set; }
@@ -811,4 +875,5 @@ public class PavementProject
     public AcpaToolsResult? AcpaToolsResult { get; set; }
     public OverlayResult? OverlayResult { get; set; }
     public RigidTypesResult? RigidTypesResult { get; set; }
+    public AirportFaaResult? AirportFaaResult { get; set; }
 }

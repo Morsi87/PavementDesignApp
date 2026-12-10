@@ -22,6 +22,7 @@ public enum ActiveSection
     Flexible,
     Rigid,
     RigidTypes,
+    Airport,
     PcaRigid,
     MepdgLite,
     Lcca,
@@ -105,6 +106,7 @@ public class MainViewModel : INotifyPropertyChanged
     public bool IsFlexible { get => ActiveSection == ActiveSection.Flexible; set { if (value) ActiveSection = ActiveSection.Flexible; } }
     public bool IsRigid { get => ActiveSection == ActiveSection.Rigid; set { if (value) ActiveSection = ActiveSection.Rigid; } }
     public bool IsRigidTypes { get => ActiveSection == ActiveSection.RigidTypes; set { if (value) ActiveSection = ActiveSection.RigidTypes; } }
+    public bool IsAirport { get => ActiveSection == ActiveSection.Airport; set { if (value) ActiveSection = ActiveSection.Airport; } }
     public bool IsPcaRigid { get => ActiveSection == ActiveSection.PcaRigid; set { if (value) ActiveSection = ActiveSection.PcaRigid; } }
     public bool IsMepdgLite { get => ActiveSection == ActiveSection.MepdgLite; set { if (value) ActiveSection = ActiveSection.MepdgLite; } }
     public bool IsLcca { get => ActiveSection == ActiveSection.Lcca; set { if (value) ActiveSection = ActiveSection.Lcca; } }
@@ -126,11 +128,12 @@ public class MainViewModel : INotifyPropertyChanged
     public FlexibleResult? FlexResult => Project.FlexibleResult;
     public RigidResult? RigidResult => Project.RigidResult;
     public RigidTypesResult? RigidTypesResult => Project.RigidTypesResult;
+    public AirportFaaResult? AirportFaaResult => Project.AirportFaaResult;
     public PcaRigidResult? PcaResult => Project.PcaRigidResult;
     public MepdgLiteResult? MepdgResult => Project.MepdgLiteResult;
     public LccaResult? LccaResult => Project.LccaResult;
 
-    public bool HasNoResults => ShcResult == null && OverlayResult == null && AxleResult == null && GeogridResult == null && PaveDesignerResult == null && AcpaToolsResult == null && FlexResult == null && RigidResult == null && RigidTypesResult == null && PcaResult == null && MepdgResult == null && LccaResult == null;
+    public bool HasNoResults => ShcResult == null && OverlayResult == null && AxleResult == null && GeogridResult == null && PaveDesignerResult == null && AcpaToolsResult == null && FlexResult == null && RigidResult == null && RigidTypesResult == null && AirportFaaResult == null && PcaResult == null && MepdgResult == null && LccaResult == null;
 
     private void ToggleLanguage()
     {
@@ -278,6 +281,18 @@ public class MainViewModel : INotifyPropertyChanged
         SnackbarMessageQueue.Enqueue(Loc.IsArabic ? $"تم حساب {rt.TypeDisplayName}." : $"{rt.TypeDisplayName} computed.");
     }
 
+    public void RunAirportDesign()
+    {
+        Project.AirportFaaResult = AirportFaaEngine.Design(Project.AirportFaa);
+        RefreshResults();
+        ActiveSection = ActiveSection.Results;
+        var af = Project.AirportFaaResult;
+        StatusMessage = af.PavementType == AirportPavementType.Flexible_P401
+            ? $"FAA AC 150/5320-6G Flexible — P-401 {af.SurfaceP401Mm:F0}mm + P-403 {af.StabilizedBaseP403Mm:F0}mm + P-209 {af.CrushedBaseP209Mm:F0}mm + P-154 {af.SubbaseP154Mm:F0}mm (CDF={af.CumulativeDamageFactorCDF:F2})."
+            : $"FAA AC 150/5320-6G Rigid — P-501 Slab {af.SlabP501Mm:F0}mm ({af.SlabP501In:F1}\") | Joint ≤ {af.MaxJointSpacingM:F1}m | CDF={af.CumulativeDamageFactorCDF:F2}.";
+        SnackbarMessageQueue.Enqueue(Loc.IsArabic ? "تم حساب تصميم رصف المطار (FAA AC 150/5320-6G)." : "FAA AC 150/5320-6G Airport design computed.");
+    }
+
     public void RunActiveCalculation()
     {
         switch (ActiveSection)
@@ -291,6 +306,7 @@ public class MainViewModel : INotifyPropertyChanged
             case ActiveSection.Flexible: RunFlexibleDesign(); break;
             case ActiveSection.Rigid: RunRigidDesign(); break;
             case ActiveSection.RigidTypes: RunRigidTypesDesign(); break;
+            case ActiveSection.Airport: RunAirportDesign(); break;
             case ActiveSection.PcaRigid: RunPcaRigidDesign(); break;
             case ActiveSection.MepdgLite: RunMepdgLiteAnalysis(); break;
             case ActiveSection.Lcca: RunLccaAnalysis(); break;
@@ -460,6 +476,7 @@ public class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(IsFlexible));
         OnPropertyChanged(nameof(IsRigid));
         OnPropertyChanged(nameof(IsRigidTypes));
+        OnPropertyChanged(nameof(IsAirport));
         OnPropertyChanged(nameof(IsPcaRigid));
         OnPropertyChanged(nameof(IsMepdgLite));
         OnPropertyChanged(nameof(IsLcca));
@@ -478,6 +495,7 @@ public class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(FlexResult));
         OnPropertyChanged(nameof(RigidResult));
         OnPropertyChanged(nameof(RigidTypesResult));
+        OnPropertyChanged(nameof(AirportFaaResult));
         OnPropertyChanged(nameof(PcaResult));
         OnPropertyChanged(nameof(MepdgResult));
         OnPropertyChanged(nameof(LccaResult));

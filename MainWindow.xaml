@@ -211,6 +211,12 @@
                                     <TextBlock Text="{Binding Loc[NavRigidTypes]}" VerticalAlignment="Center" />
                                 </StackPanel>
                             </RadioButton>
+                            <RadioButton GroupName="NavSection" IsChecked="{Binding IsAirport, Mode=TwoWay}" Style="{StaticResource SidebarNavItem}">
+                                <StackPanel Orientation="Horizontal">
+                                    <md:PackIcon Kind="Airplane" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="#38BDF8" />
+                                    <TextBlock Text="{Binding Loc[NavAirport]}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
                             <RadioButton GroupName="NavSection" IsChecked="{Binding IsPcaRigid, Mode=TwoWay}" Style="{StaticResource SidebarNavItem}">
                                 <StackPanel Orientation="Horizontal">
                                     <md:PackIcon Kind="ViewGridOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="#94A3B8" />
@@ -292,6 +298,9 @@
                     </Grid>
                     <Grid Visibility="{Binding IsRigidTypes, Converter={StaticResource BoolToVisibility}}">
                         <views:RigidTypesView DataContext="{Binding Project.RigidTypes}" />
+                    </Grid>
+                    <Grid Visibility="{Binding IsAirport, Converter={StaticResource BoolToVisibility}}">
+                        <views:AirportFaaView DataContext="{Binding Project.AirportFaa}" />
                     </Grid>
                     <Grid Visibility="{Binding IsPcaRigid, Converter={StaticResource BoolToVisibility}}">
                         <views:PcaRigidView DataContext="{Binding Project.PcaRigid}" />

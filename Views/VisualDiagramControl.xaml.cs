@@ -37,6 +37,7 @@ namespace PavementDesignApp.Views
                 or nameof(MainViewModel.FlexResult)
                 or nameof(MainViewModel.RigidResult)
                 or nameof(MainViewModel.RigidTypesResult)
+                or nameof(MainViewModel.AirportFaaResult)
                 or nameof(MainViewModel.PcaResult)
                 or nameof(MainViewModel.MepdgResult)
                 or nameof(MainViewModel.GeogridResult)
@@ -74,6 +75,9 @@ namespace PavementDesignApp.Views
                     break;
                 case ActiveSection.RigidTypes:
                     DrawRigidTypesSchematic(ar);
+                    break;
+                case ActiveSection.Airport:
+                    DrawAirportSchematic(ar);
                     break;
                 case ActiveSection.MepdgLite:
                     DrawMepdgStrainSchematic(ar);
@@ -518,6 +522,88 @@ namespace PavementDesignApp.Views
             y += 32;
             DrawBox(x, y, w, 50, Color.FromRgb(148, 82, 46), Color.FromRgb(92, 45, 22));
             DrawText(x + 12, y + 16, "Subgrade Foundation (Composite k)", 10.5, Colors.White, true);
+        }
+
+        // 10. Airport Pavement (FAA AC 150/5320-6G) Schematic
+        private void DrawAirportSchematic(bool ar)
+        {
+            var af = _vm!.AirportFaaResult;
+            var pType = af?.PavementType ?? _vm.Project.AirportFaa.PavementType;
+            var u = UnitSystemService.Instance;
+
+            DiagramTitle.Text = ar
+                ? "مقطع رصف المطار — FAA AC 150/5320-6G"
+                : "AIRPORT PAVEMENT — FAA AC 150/5320-6G";
+            FormulaTitle.Text = ar ? "معيار الضرر التراكمي للمطارات" : "CUMULATIVE DAMAGE FACTOR (20-YR CDF)";
+            FormulaText.Text = pType == Models.AirportPavementType.Flexible_P401
+                ? "CDF = Σ (n_i / N_i) ≤ 1.0  |  P-401 + P-403 + P-209 + P-154"
+                : "CDF ≤ 1.0 (SCI = 80)  |  P-501 PCC + P-306 + P-209";
+            SummaryText.Text = af != null
+                ? (pType == Models.AirportPavementType.Flexible_P401
+                    ? $"Total = {u.FormatLenFromMm(af.TotalFlexibleThicknessMm)} | CDF = {af.CumulativeDamageFactorCDF:F2}"
+                    : $"P-501 Slab = {u.FormatLenFromMm(af.SlabP501Mm)} | Joint ≤ {u.FormatJointFromM(af.MaxJointSpacingM)} | CDF = {af.CumulativeDamageFactorCDF:F2}")
+                : (ar ? "اختر الطائرة التصميمية ونوع الرصف ثم اضغط حساب التصميم." : "Select design aircraft & pavement type, then click Compute Design.");
+
+            // Dual-wheel aircraft landing gear on top
+            DrawWheelLoad(155, 36, "Aircraft Gear");
+            DrawWheelLoad(235, 36, "");
+
+            double x = 45, w = 270, y = 90;
+            if (pType == Models.AirportPavementType.Flexible_P401)
+            {
+                double p401 = af?.SurfaceP401Mm ?? 130;
+                double p403 = af?.StabilizedBaseP403Mm ?? 130;
+                double p209 = af?.CrushedBaseP209Mm ?? 210;
+                double p154 = af?.SubbaseP154Mm ?? 300;
+
+                DrawBox(x, y, w, 40, Color.FromRgb(30, 41, 59), Color.FromRgb(15, 23, 42));
+                DrawText(x + 10, y + 12, $"P-401 HMA Surface — {u.FormatLenShortFromMm(p401)}", 10.5, Colors.White, true);
+                DrawDimension(x + w + 8, y, y + 40, u.FormatLenShortFromMm(p401));
+                y += 40;
+
+                if (p403 > 0)
+                {
+                    DrawBox(x, y, w, 40, Color.FromRgb(51, 65, 85), Color.FromRgb(15, 23, 42));
+                    DrawText(x + 10, y + 12, $"P-403 Stabilized Base — {u.FormatLenShortFromMm(p403)}", 10.5, Colors.White, true);
+                    DrawDimension(x + w + 8, y, y + 40, u.FormatLenShortFromMm(p403));
+                    y += 40;
+                }
+
+                DrawBox(x, y, w, 52, Color.FromRgb(217, 155, 90), Color.FromRgb(120, 53, 15));
+                DrawText(x + 10, y + 18, $"P-209 Crushed Base — {u.FormatLenShortFromMm(p209)}", 10.5, Color.FromRgb(30, 27, 24), true);
+                DrawDimension(x + w + 8, y, y + 52, u.FormatLenShortFromMm(p209));
+                y += 52;
+
+                DrawBox(x, y, w, 62, Color.FromRgb(243, 226, 169), Color.FromRgb(133, 77, 14));
+                DrawText(x + 10, y + 22, $"P-154 Subbase — {u.FormatLenShortFromMm(p154)}", 10.5, Color.FromRgb(30, 27, 24), true);
+                DrawDimension(x + w + 8, y, y + 62, u.FormatLenShortFromMm(p154));
+                y += 62;
+            }
+            else
+            {
+                double p501 = af?.SlabP501Mm ?? 380;
+                double p306 = af?.StabilizedSubbaseP306Mm ?? 150;
+                double p209 = af?.RigidSubbaseP209Mm ?? 150;
+
+                DrawBox(x, y, w, 86, Color.FromRgb(203, 213, 225), Color.FromRgb(51, 65, 85));
+                DrawText(x + 10, y + 32, $"P-501 PCC Slab — {u.FormatLenFromMm(p501)}", 10.5, Color.FromRgb(15, 23, 42), true);
+                DrawDimension(x + w + 8, y, y + 86, u.FormatLenShortFromMm(p501));
+                y += 86;
+
+                if (p306 > 0)
+                {
+                    DrawBox(x, y, w, 44, Color.FromRgb(148, 163, 184), Color.FromRgb(51, 65, 85));
+                    DrawText(x + 10, y + 14, $"P-306 Econocrete — {u.FormatLenShortFromMm(p306)}", 10.5, Color.FromRgb(15, 23, 42), true);
+                    y += 44;
+                }
+
+                DrawBox(x, y, w, 46, Color.FromRgb(243, 226, 169), Color.FromRgb(133, 77, 14));
+                DrawText(x + 10, y + 15, $"P-209 Subbase — {u.FormatLenShortFromMm(p209)}", 10.5, Color.FromRgb(30, 27, 24), true);
+                y += 46;
+            }
+
+            DrawBox(x, y, w, 355 - y, Color.FromRgb(148, 82, 46), Color.FromRgb(92, 45, 22));
+            DrawText(x + 10, y + 18, $"Runway Subgrade (E = 1500·CBR)", 10.5, Colors.White, true);
         }
 
         // ===== Drawing Helpers =====
