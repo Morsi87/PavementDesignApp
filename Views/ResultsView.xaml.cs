@@ -1,91 +1,123 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using PavementDesignApp.Models;
+using PavementDesignApp.ViewModels;
 
 namespace PavementDesignApp.Views
 {
     public partial class ResultsView : UserControl
     {
-        public ResultsView() => InitializeComponent();
+        private MainViewModel? _vm;
 
-        private void UserControl_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+        public ResultsView()
         {
-            DrawFlexibleSection();
-            DrawRigidSection();
+            InitializeComponent();
+            DataContextChanged += OnDataContextChanged;
+            Loaded += (_, _) => RedrawAll();
         }
 
-        private void DrawFlexibleSection()
+        private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
-            if (FindName("FlexCanvas") is not Canvas canvas) return;
-            canvas.Children.Clear();
+            if (_vm != null) _vm.PropertyChanged -= OnViewModelPropertyChanged;
+            _vm = e.NewValue as MainViewModel;
+            if (_vm != null) _vm.PropertyChanged += OnViewModelPropertyChanged;
+            RedrawAll();
+        }
 
-            if (DataContext is not FlexibleResult r) return;
+        private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName is nameof(MainViewModel.FlexResult)
+                or nameof(MainViewModel.RigidResult)
+                or nameof(MainViewModel.Project)
+                or nameof(MainViewModel.IsResults))
+            {
+                RedrawAll();
+            }
+        }
+
+        private void RedrawAll()
+        {
+            DrawFlexibleSection(_vm?.FlexResult);
+            DrawRigidSection(_vm?.RigidResult);
+        }
+
+        private void DrawFlexibleSection(FlexibleResult? r)
+        {
+            FlexCanvas.Children.Clear();
+            if (r == null) return;
 
             double totalThickness = r.ACThickness + r.BaseThickness + r.SubbaseThickness;
-            double scale = 160.0 / Math.Max(totalThickness, 10); // canvas height 180, margin 10 each side
-            double startY = 170;
-            double centerX = 300;
-            double halfWidth = 200;
+            double availableHeight = 140.0; // leave 32px for subgrade + 28px top/bottom margin
+            double scale = availableHeight / Math.Max(totalThickness, 8.0);
 
-            // Subbase
+            double currentY = 14.0;
+            double centerX = 300.0;
+            double halfWidth = 220.0;
+
+            // Top to bottom: Asphalt Concrete -> Base -> Subbase -> Subgrade
+            double acH = Math.Max(r.ACThickness * scale, 24.0);
+            DrawLayer(FlexCanvas, centerX, halfWidth, currentY, acH,
+                Color.FromRgb(55, 65, 81), Brushes.White, "Asphalt Concrete", r.ACThickness);
+            currentY += acH;
+
+            double baseH = Math.Max(r.BaseThickness * scale, 24.0);
+            DrawLayer(FlexCanvas, centerX, halfWidth, currentY, baseH,
+                Color.FromRgb(217, 160, 102), Brushes.Black, "Granular Base", r.BaseThickness);
+            currentY += baseH;
+
             if (r.SubbaseThickness > 0)
             {
-                DrawLayer(canvas, centerX, halfWidth, startY, r.SubbaseThickness * scale,
-                    Colors.LightGoldenrodYellow, "Subbase", r.SubbaseThickness);
-                startY -= r.SubbaseThickness * scale;
+                double subbaseH = Math.Max(r.SubbaseThickness * scale, 24.0);
+                DrawLayer(FlexCanvas, centerX, halfWidth, currentY, subbaseH,
+                    Color.FromRgb(240, 224, 160), Brushes.Black, "Granular Subbase", r.SubbaseThickness);
+                currentY += subbaseH;
             }
-            // Base
-            DrawLayer(canvas, centerX, halfWidth, startY, r.BaseThickness * scale,
-                Colors.SandyBrown, "Base", r.BaseThickness);
-            startY -= r.BaseThickness * scale;
-            // AC
-            DrawLayer(canvas, centerX, halfWidth, startY, r.ACThickness * scale,
-                Colors.DarkSlateGray, "Asphalt Concrete", r.ACThickness);
 
-            // Subgrade
-            DrawLayer(canvas, centerX, halfWidth, startY - 30, 30,
-                Colors.Sienna, "Subgrade", -1);
+            double subgradeH = Math.Max(28.0, 186.0 - currentY);
+            DrawLayer(FlexCanvas, centerX, halfWidth, currentY, subgradeH,
+                Color.FromRgb(160, 82, 45), Brushes.White, $"Subgrade (Mr = {r.ResilientModulusUsed:N0} psi)", -1);
         }
 
-        private void DrawRigidSection()
+        private void DrawRigidSection(RigidResult? r)
         {
-            if (FindName("RigidCanvas") is not Canvas canvas) return;
-            canvas.Children.Clear();
-
-            if (DataContext is not RigidResult r) return;
+            RigidCanvas.Children.Clear();
+            if (r == null) return;
 
             double slabThickness = r.SlabThickness;
-            double scale = 140.0 / Math.Max(slabThickness + 12, 14); // canvas height 160
-            double startY = 150;
-            double centerX = 300;
-            double halfWidth = 200;
+            double scale = 84.0 / Math.Max(slabThickness, 6.0);
 
-            // Slab
-            DrawLayer(canvas, centerX, halfWidth, startY, slabThickness * scale,
-                Colors.LightSlateGray, "PCC Slab", r.SlabThickness);
+            double currentY = 14.0;
+            double centerX = 300.0;
+            double halfWidth = 220.0;
 
-            // Subbase (optional, show nominal 6")
-            double subbaseY = startY - slabThickness * scale;
-            DrawLayer(canvas, centerX, halfWidth, subbaseY, 30,
-                Colors.LightGoldenrodYellow, "Subbase (nominal)", -1);
+            // Top to bottom: PCC Slab -> Subbase -> Subgrade
+            double slabH = Math.Clamp(slabThickness * scale, 36.0, 90.0);
+            DrawLayer(RigidCanvas, centerX, halfWidth, currentY, slabH,
+                Color.FromRgb(176, 190, 197), Brushes.Black, "PCC Slab", r.SlabThickness);
+            currentY += slabH;
 
-            // Subgrade
-            DrawLayer(canvas, centerX, halfWidth, subbaseY - 30, 30,
-                Colors.Sienna, "Subgrade", -1);
+            double subbaseH = 30.0;
+            DrawLayer(RigidCanvas, centerX, halfWidth, currentY, subbaseH,
+                Color.FromRgb(240, 224, 160), Brushes.Black, "Subbase (nominal)", -1);
+            currentY += subbaseH;
+
+            double subgradeH = Math.Max(30.0, 166.0 - currentY);
+            DrawLayer(RigidCanvas, centerX, halfWidth, currentY, subgradeH,
+                Color.FromRgb(160, 82, 45), Brushes.White, $"Subgrade (k = {r.KEffective:N0} pci)", -1);
         }
 
-        private void DrawLayer(Canvas canvas, double centerX, double halfWidth, double bottomY, double height,
-            Color fillColor, string label, double thickness)
+        private static void DrawLayer(Canvas canvas, double centerX, double halfWidth, double topY, double height,
+            Color fillColor, Brush textBrush, string label, double thickness)
         {
-            double topY = bottomY - height;
             var rect = new Rectangle
             {
                 Width = halfWidth * 2,
                 Height = height,
                 Fill = new SolidColorBrush(fillColor),
-                Stroke = new SolidColorBrush(Colors.Black),
+                Stroke = new SolidColorBrush(Color.FromRgb(40, 40, 40)),
                 StrokeThickness = 1
             };
             Canvas.SetLeft(rect, centerX - halfWidth);
@@ -95,12 +127,12 @@ namespace PavementDesignApp.Views
             var text = new TextBlock
             {
                 Text = thickness > 0 ? $"{label} — {thickness:F1} in" : label,
-                FontSize = 11,
-                FontWeight = FontWeights.Medium,
-                Foreground = Brushes.Black
+                FontSize = 12,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = textBrush
             };
-            Canvas.SetLeft(text, centerX - halfWidth + 8);
-            Canvas.SetTop(text, topY + Math.Max(2, height / 2 - 8));
+            Canvas.SetLeft(text, centerX - halfWidth + 12);
+            Canvas.SetTop(text, topY + Math.Max(3, height / 2 - 8));
             canvas.Children.Add(text);
         }
     }

@@ -1,3 +1,6 @@
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+
 namespace PavementDesignApp.Models;
 
 public enum DesignMethod
@@ -6,26 +9,77 @@ public enum DesignMethod
     Rigid
 }
 
-public class TrafficData
+public class TrafficData : INotifyPropertyChanged
 {
-    public double AnnualTruckVolume { get; set; } = 5000;      // trucks/year (both directions)
-    public double DirectionalDistribution { get; set; } = 50;  // % in design lane direction
-    public double LaneDistribution { get; set; } = 100;        // % in design lane
-    public int DesignPeriodYears { get; set; } = 20;
-    public double GrowthRate { get; set; } = 2.0;               // % annual growth
-    public double TruckFactor { get; set; } = 0.8;              // ESAL per truck
-    public double DesignESAL { get; set; }                     // computed, in millions (W18)
+    private double _annualTruckVolume = 50000;      // trucks/year (both directions)
+    private double _directionalDistribution = 50;   // % in design lane direction
+    private double _laneDistribution = 100;         // % in design lane
+    private int _designPeriodYears = 20;
+    private double _growthRate = 2.0;               // % annual growth
+    private double _truckFactor = 0.8;              // ESAL per truck
+    private double _designESAL;                     // computed, in millions (W18)
+
+    public TrafficData()
+    {
+        ComputeESAL();
+    }
+
+    public double AnnualTruckVolume
+    {
+        get => _annualTruckVolume;
+        set { _annualTruckVolume = value; OnPropertyChanged(); ComputeESAL(); }
+    }
+
+    public double DirectionalDistribution
+    {
+        get => _directionalDistribution;
+        set { _directionalDistribution = value; OnPropertyChanged(); ComputeESAL(); }
+    }
+
+    public double LaneDistribution
+    {
+        get => _laneDistribution;
+        set { _laneDistribution = value; OnPropertyChanged(); ComputeESAL(); }
+    }
+
+    public int DesignPeriodYears
+    {
+        get => _designPeriodYears;
+        set { _designPeriodYears = value; OnPropertyChanged(); ComputeESAL(); }
+    }
+
+    public double GrowthRate
+    {
+        get => _growthRate;
+        set { _growthRate = value; OnPropertyChanged(); ComputeESAL(); }
+    }
+
+    public double TruckFactor
+    {
+        get => _truckFactor;
+        set { _truckFactor = value; OnPropertyChanged(); ComputeESAL(); }
+    }
+
+    public double DesignESAL
+    {
+        get => _designESAL;
+        set { _designESAL = value; OnPropertyChanged(); }
+    }
 
     public void ComputeESAL()
     {
-        double n = AnnualTruckVolume * DesignPeriodYears;
+        double years = Math.Max(DesignPeriodYears, 1);
         double g = GrowthRate / 100.0;
-        double growthFactor = g > 0 ? ((Math.Pow(1 + g, DesignPeriodYears) - 1) / g) : DesignPeriodYears;
-        DesignESAL = (AnnualTruckVolume * growthFactor
-                      * DirectionalDistribution / 100.0
-                      * LaneDistribution / 100.0
-                      * TruckFactor) / 1e6;
+        double growthFactor = Math.Abs(g) > 1e-9 ? ((Math.Pow(1 + g, years) - 1) / g) : years;
+        DesignESAL = (Math.Max(AnnualTruckVolume, 0) * growthFactor
+                      * Math.Clamp(DirectionalDistribution, 0, 100) / 100.0
+                      * Math.Clamp(LaneDistribution, 0, 100) / 100.0
+                      * Math.Max(TruckFactor, 0)) / 1e6;
     }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    protected void OnPropertyChanged([CallerMemberName] string? name = null)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }
 
 public class FlexibleInputs
@@ -78,14 +132,18 @@ public class FlexibleResult
     public double ResilientModulusUsed { get; set; }
     public double Zr { get; set; }
     public double DeltaPSI { get; set; }
-    public double SN1 { get; set; }  // over AC (required)
-    public double SN2 { get; set; }  // over base (required)
-    public double SN3 { get; set; }  // over subbase/subgrade (required)
+    public double SN1 { get; set; }  // over base (required)
+    public double SN2 { get; set; }  // over subbase (required)
+    public double SN3 { get; set; }  // over subgrade (required)
     public double ACThickness { get; set; }       // inches
     public double BaseThickness { get; set; }     // inches (provided)
     public double SubbaseThickness { get; set; }  // inches (provided)
+    public double ACoeffUsed { get; set; }
+    public double BaseEffectiveCoeff { get; set; }
+    public double SubbaseEffectiveCoeff { get; set; }
     public double SNProvided { get; set; }
-    public double PredictedESAL { get; set; }     // millions
+    public double DesignESAL { get; set; }        // millions (input W18)
+    public double PredictedESAL { get; set; }     // millions (capacity)
     public bool MeetsCriteria { get; set; }
     public List<string> Notes { get; set; } = new();
 }
@@ -95,7 +153,8 @@ public class RigidResult
     public double SlabThickness { get; set; }     // inches (D)
     public double DeltaPSI { get; set; }
     public double Zr { get; set; }
-    public double PredictedESAL { get; set; }     // millions
+    public double DesignESAL { get; set; }        // millions (input W18 * Jsf)
+    public double PredictedESAL { get; set; }     // millions (capacity)
     public double KEffective { get; set; }
     public List<string> Notes { get; set; } = new();
 }

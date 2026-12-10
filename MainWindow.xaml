@@ -5,104 +5,126 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
         xmlns:views="clr-namespace:PavementDesignApp.Views"
-        xmlns:converters="clr-namespace:PavementDesignApp"
         mc:Ignorable="d"
         Title="Pavement Design — AASHTO 1993"
-        Width="1100" Height="800"
+        Width="1120" Height="800"
+        MinWidth="900" MinHeight="640"
         WindowStartupLocation="CenterScreen"
         TextElement.Foreground="{DynamicResource MaterialDesignBody}"
         Background="{DynamicResource MaterialDesignPaper}">
 
     <md:DialogHost Identifier="RootDialog">
-        <DockPanel>
-            <md:Snackbar DockPanel.Dock="Bottom" MessageQueue="{Binding Path=SnackbarMessageQueue, ElementName=RootDialog}" />
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
+            <!-- Top bar -->
+            <Grid Grid.Row="0" Height="56" Background="{DynamicResource PrimaryHueMidBrush}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Pavement Design — AASHTO 1993"
+                           VerticalAlignment="Center" Margin="16,0,0,0"
+                           Foreground="White" FontSize="18" FontWeight="SemiBold" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0">
+                    <Button Content="New" Style="{StaticResource MaterialDesignFlatButton}"
+                            Command="{Binding NewCommand}" Margin="4,0" Foreground="White" />
+                    <Button Content="Open" Style="{StaticResource MaterialDesignFlatButton}"
+                            Command="{Binding OpenCommand}" Margin="4,0" Foreground="White" />
+                    <Button Content="Save" Style="{StaticResource MaterialDesignFlatButton}"
+                            Command="{Binding SaveCommand}" Margin="4,0" Foreground="White" />
+                </StackPanel>
+            </Grid>
 
-                <!-- Top bar -->
-                <Grid Grid.Row="0" Height="56" Background="{DynamicResource PrimaryHueMidBrush}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Text="Pavement Design — AASHTO 1993"
-                               VerticalAlignment="Center" Margin="16,0,0,0"
-                               Foreground="White" FontSize="18" FontWeight="SemiBold" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <Button Content="New" Style="{StaticResource MaterialDesignFlatButton}"
-                                Command="{Binding NewCommand}" Margin="8,0" Foreground="White" />
-                        <Button Content="Open" Style="{StaticResource MaterialDesignFlatButton}"
-                                Command="{Binding OpenCommand}" Margin="8,0" Foreground="White" />
-                        <Button Content="Save" Style="{StaticResource MaterialDesignFlatButton}"
-                                Command="{Binding SaveCommand}" Margin="8,0" Foreground="White" />
+            <!-- Main content -->
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="260" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Navigation rail -->
+                <Border Grid.Column="0" Background="{DynamicResource MaterialDesignBackground}" BorderBrush="{DynamicResource MaterialDesignDivider}" BorderThickness="0,0,1,0">
+                    <StackPanel Margin="16,24,16,16">
+                        <TextBlock Text="DESIGN SECTION" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,12" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+
+                        <RadioButton Content="Flexible Pavement"
+                                     GroupName="NavSection"
+                                     IsChecked="{Binding IsFlexible, Mode=TwoWay}"
+                                     Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
+                                     Margin="0,4,0,0" Height="40" HorizontalAlignment="Stretch"
+                                     HorizontalContentAlignment="Left" Padding="12,0,0,0" />
+                        <RadioButton Content="Rigid Pavement"
+                                     GroupName="NavSection"
+                                     IsChecked="{Binding IsRigid, Mode=TwoWay}"
+                                     Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
+                                     Margin="0,4,0,0" Height="40" HorizontalAlignment="Stretch"
+                                     HorizontalContentAlignment="Left" Padding="12,0,0,0" />
+                        <RadioButton Content="Design Results"
+                                     GroupName="NavSection"
+                                     IsChecked="{Binding IsResults, Mode=TwoWay}"
+                                     Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
+                                     Margin="0,4,0,0" Height="40" HorizontalAlignment="Stretch"
+                                     HorizontalContentAlignment="Left" Padding="12,0,0,0" />
+
+                        <Border Margin="0,24,0,0" BorderBrush="{DynamicResource MaterialDesignDivider}" BorderThickness="0,1,0,0">
+                            <StackPanel Margin="0,16,0,0">
+                                <TextBlock Text="TRAFFIC (SHARED)" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,8" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                                <TextBlock Margin="0,0,0,8" FontSize="13">
+                                    <Run Text="Design W18: " Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                                    <Run Text="{Binding Project.Traffic.DesignESAL, StringFormat='{}{0:F3} M'}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryHueMidBrush}" />
+                                </TextBlock>
+                                <Button Content="Edit Traffic Parameters"
+                                        Style="{StaticResource MaterialDesignOutlinedButton}"
+                                        Margin="0,4,0,0" Height="36" HorizontalAlignment="Stretch"
+                                        Command="{Binding OpenTrafficCommand}" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
-                </Grid>
+                </Border>
 
-                <!-- Main content -->
-                <Grid Grid.Row="1">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="300" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-
-                    <!-- Navigation rail -->
-                    <Border Grid.Column="0" Background="{DynamicResource MaterialDesignBackground}" BorderBrush="{DynamicResource MaterialDesignDivider}" BorderThickness="0,0,1,0">
-                        <StackPanel Margin="16,24,16,16">
-                            <TextBlock Text="DESIGN TYPE" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,12" Foreground="{DynamicResource MaterialDesignBodyLight}" />
-
-                            <ToggleButton Content="Flexible Pavement"
-                                          IsChecked="{Binding IsFlexible, Mode=TwoWay}"
-                                          Style="{StaticResource MaterialDesignFlatToggleButton}"
-                                          Margin="0,8,0,0" Height="36" HorizontalAlignment="Stretch"
-                                          HorizontalContentAlignment="Left" Padding="12,0,0,0" />
-                            <ToggleButton Content="Rigid Pavement"
-                                          IsChecked="{Binding IsRigid, Mode=TwoWay}"
-                                          Style="{StaticResource MaterialDesignFlatToggleButton}"
-                                          Margin="0,8,0,0" Height="36" HorizontalAlignment="Stretch"
-                                          HorizontalContentAlignment="Left" Padding="12,0,0,0" />
-
-                            <Border Margin="0,24,0,0" BorderBrush="{DynamicResource MaterialDesignDivider}" BorderThickness="0,1,0,0">
-                                <StackPanel Margin="0,16,0,0">
-                                    <TextBlock Text="TRAFFIC (SHARED)" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,12" Foreground="{DynamicResource MaterialDesignBodyLight}" />
-                                    <Button Content="Open Traffic Editor"
-                                            Style="{StaticResource MaterialDesignFlatButton}"
-                                            Margin="0,4,0,0" Height="32" HorizontalAlignment="Stretch"
-                                            HorizontalContentAlignment="Left" Command="{Binding OpenTrafficCommand}" />
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Design surface -->
-                    <Grid Grid.Column="1">
-                        <views:FlexibleDesignView DataContext="{Binding Project.Flexible}" Visibility="{Binding IsFlexible, Converter={StaticResource BoolToVisibility}}" />
-                        <views:RigidDesignView DataContext="{Binding Project.Rigid}" Visibility="{Binding IsRigid, Converter={StaticResource BoolToVisibility}}" />
+                <!-- Design surface -->
+                <Grid Grid.Column="1">
+                    <Grid Visibility="{Binding IsFlexible, Converter={StaticResource BoolToVisibility}}">
+                        <views:FlexibleDesignView DataContext="{Binding Project.Flexible}" />
+                    </Grid>
+                    <Grid Visibility="{Binding IsRigid, Converter={StaticResource BoolToVisibility}}">
+                        <views:RigidDesignView DataContext="{Binding Project.Rigid}" />
+                    </Grid>
+                    <Grid Visibility="{Binding IsResults, Converter={StaticResource BoolToVisibility}}">
+                        <views:ResultsView />
                     </Grid>
                 </Grid>
+            </Grid>
 
-                <!-- Bottom action bar -->
-                <Grid Grid.Row="2" Height="56" Background="{DynamicResource MaterialDesignBackground}">
+            <!-- Bottom action bar -->
+            <Border Grid.Row="2" BorderBrush="{DynamicResource MaterialDesignDivider}" BorderThickness="0,1,0,0" Background="{DynamicResource MaterialDesignBackground}">
+                <Grid Height="56">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" Margin="16,0"
+                               TextTrimming="CharacterEllipsis"
                                Foreground="{DynamicResource MaterialDesignBody}" />
                     <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0">
                         <Button Content="Compute Design"
                                 Style="{StaticResource MaterialDesignRaisedButton}"
-                                Command="{Binding ComputeCommand}" Margin="8,0" Width="120" />
+                                Command="{Binding ComputeCommand}" Margin="8,0" Width="140" />
                         <Button Content="Results"
                                 Style="{StaticResource MaterialDesignFlatButton}"
-                                Command="{Binding ShowResultsCommand}" Margin="8,0" Width="100" />
+                                Command="{Binding ShowResultsCommand}" Margin="4,0" Width="96" />
                     </StackPanel>
                 </Grid>
-            </Grid>
-        </DockPanel>
+            </Border>
+
+            <!-- Snackbar overlay -->
+            <md:Snackbar Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                         MessageQueue="{Binding SnackbarMessageQueue}" />
+        </Grid>
     </md:DialogHost>
 </Window>
