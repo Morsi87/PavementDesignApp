@@ -8,11 +8,48 @@
         mc:Ignorable="d"
         Title="{Binding Loc[AppTitle]}"
         FlowDirection="{Binding Loc.FlowDirection}"
-        Width="1240" Height="840"
-        MinWidth="980" MinHeight="660"
+        Width="1420" Height="860"
+        MinWidth="1120" MinHeight="680"
         WindowStartupLocation="CenterScreen"
         TextElement.Foreground="{DynamicResource MaterialDesignBody}"
-        Background="{DynamicResource MaterialDesignPaper}">
+        Background="#F1F5F9">
+
+    <Window.Resources>
+        <!-- Sleek Dark Sidebar Navigation RadioButton Style -->
+        <Style x:Key="SidebarNavItem" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#CBD5E1" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="RootBorder" Background="Transparent" CornerRadius="8" Padding="10,0">
+                            <Grid>
+                                <Border x:Name="ActiveBar" Width="3.5" Height="20" CornerRadius="2"
+                                        HorizontalAlignment="Left" Background="Transparent" Margin="-10,0,0,0" />
+                                <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Left" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="RootBorder" Property="Background" Value="#1E293B" />
+                                <Setter Property="Foreground" Value="White" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="RootBorder" Property="Background" Value="#1E3A8A" />
+                                <Setter TargetName="ActiveBar" Property="Background" Value="#38BDF8" />
+                                <Setter Property="Foreground" Value="White" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
 
     <md:DialogHost Identifier="RootDialog">
         <Grid>
@@ -22,137 +59,184 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!-- Top bar -->
-            <Grid Grid.Row="0" Height="56" Background="{DynamicResource PrimaryHueMidBrush}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="{Binding Loc[TopTitle]}"
-                           VerticalAlignment="Center" Margin="16,0"
-                           Foreground="White" FontSize="15" FontWeight="SemiBold"
-                           TextTrimming="CharacterEllipsis" />
-                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0">
-                    <Button Content="{Binding Loc[BtnProjectInfo]}" Style="{StaticResource MaterialDesignFlatButton}"
-                            Command="{Binding OpenProjectInfoCommand}" Margin="2,0" Foreground="White" />
-                    <Button Content="{Binding Loc[BtnNew]}" Style="{StaticResource MaterialDesignFlatButton}"
-                            Command="{Binding NewCommand}" Margin="2,0" Foreground="White" />
-                    <Button Content="{Binding Loc[BtnOpen]}" Style="{StaticResource MaterialDesignFlatButton}"
-                            Command="{Binding OpenCommand}" Margin="2,0" Foreground="White" />
-                    <Button Content="{Binding Loc[BtnSave]}" Style="{StaticResource MaterialDesignFlatButton}"
-                            Command="{Binding SaveCommand}" Margin="2,0" Foreground="White" />
-                    <Border Width="1" Height="22" Background="#66FFFFFF" Margin="6,0" />
-                    <Button Content="{Binding Loc[BtnExportPdf]}" Style="{StaticResource MaterialDesignFlatButton}"
-                            Command="{Binding ExportPdfCommand}" Margin="2,0" Foreground="White" />
-                    <Button Content="{Binding Loc[BtnExportHtml]}" Style="{StaticResource MaterialDesignFlatButton}"
-                            Command="{Binding ExportHtmlCommand}" Margin="2,0" Foreground="White" />
-                    <Border Width="1" Height="22" Background="#66FFFFFF" Margin="6,0" />
-                    <Button Content="{Binding Loc.LanguageToggleLabel}"
-                            Style="{StaticResource MaterialDesignOutlinedButton}"
-                            BorderBrush="White" Foreground="White" Height="30" Padding="10,0"
-                            Command="{Binding ToggleLanguageCommand}" Margin="4,0" />
-                </StackPanel>
-            </Grid>
+            <!-- Modern Gradient Top Bar -->
+            <Border Grid.Row="0" Height="58">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#0F172A" Offset="0" />
+                        <GradientStop Color="#1E3A8A" Offset="0.55" />
+                        <GradientStop Color="#0F766E" Offset="1" />
+                    </LinearGradientBrush>
+                </Border.Background>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
 
-            <!-- Main content -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0">
+                        <Border Background="#22FFFFFF" CornerRadius="8" Width="34" Height="34" Margin="0,0,10,0">
+                            <md:PackIcon Kind="RoadVariant" Foreground="#38BDF8" Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Loc[TopTitle]}" Foreground="White" FontSize="14.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Project.ProjectName}" Foreground="#94A3B8" FontSize="11" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0">
+                        <Button Style="{StaticResource MaterialDesignFlatButton}" Command="{Binding OpenProjectInfoCommand}" Margin="2,0" Foreground="White" Padding="8,4">
+                            <StackPanel Orientation="Horizontal">
+                                <md:PackIcon Kind="FileDocumentEditOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                <TextBlock Text="{Binding Loc[BtnProjectInfo]}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource MaterialDesignFlatButton}" Command="{Binding NewCommand}" Margin="1,0" Foreground="White" Padding="8,4">
+                            <StackPanel Orientation="Horizontal">
+                                <md:PackIcon Kind="FilePlusOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                <TextBlock Text="{Binding Loc[BtnNew]}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource MaterialDesignFlatButton}" Command="{Binding OpenCommand}" Margin="1,0" Foreground="White" Padding="8,4">
+                            <StackPanel Orientation="Horizontal">
+                                <md:PackIcon Kind="FolderOpenOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                <TextBlock Text="{Binding Loc[BtnOpen]}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource MaterialDesignFlatButton}" Command="{Binding SaveCommand}" Margin="1,0" Foreground="White" Padding="8,4">
+                            <StackPanel Orientation="Horizontal">
+                                <md:PackIcon Kind="ContentSaveOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                <TextBlock Text="{Binding Loc[BtnSave]}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Border Width="1" Height="22" Background="#44FFFFFF" Margin="6,0" />
+                        <Button Style="{StaticResource MaterialDesignFlatButton}" Command="{Binding ExportPdfCommand}" Margin="1,0" Foreground="#FDE68A" Padding="8,4">
+                            <StackPanel Orientation="Horizontal">
+                                <md:PackIcon Kind="FilePdfBox" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                <TextBlock Text="{Binding Loc[BtnExportPdf]}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource MaterialDesignFlatButton}" Command="{Binding ExportHtmlCommand}" Margin="1,0" Foreground="White" Padding="8,4">
+                            <StackPanel Orientation="Horizontal">
+                                <md:PackIcon Kind="LanguageHtml5" Width="17" Height="17" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                <TextBlock Text="{Binding Loc[BtnExportHtml]}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Border Width="1" Height="22" Background="#44FFFFFF" Margin="6,0" />
+                        <Button Style="{StaticResource MaterialDesignOutlinedButton}"
+                                BorderBrush="#38BDF8" Foreground="White" Height="30" Padding="10,0"
+                                Command="{Binding ToggleLanguageCommand}" Margin="4,0">
+                            <StackPanel Orientation="Horizontal">
+                                <md:PackIcon Kind="Translate" Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#38BDF8" />
+                                <TextBlock Text="{Binding Loc.LanguageToggleLabel}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Main Content: Dark Sidebar + Workspace + Live Visual Engineering Panel -->
             <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="265" />
+                    <ColumnDefinition Width="255" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="390" />
                 </Grid.ColumnDefinitions>
 
-                <!-- Navigation rail -->
-                <Border Grid.Column="0" Background="{DynamicResource MaterialDesignBackground}" BorderBrush="{DynamicResource MaterialDesignDivider}" BorderThickness="0,0,1,0">
+                <!-- Sleek Dark-Slate Navigation Rail -->
+                <Border Grid.Column="0" Background="#0F172A">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="16,20,16,16">
-                            <TextBlock Text="{Binding Loc[NavDesignModules]}" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,8" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                        <StackPanel Margin="12,16,12,16">
+                            <TextBlock Text="{Binding Loc[NavDesignModules]}" FontSize="10.5" FontWeight="Bold" Margin="8,0,8,8" Foreground="#64748B" />
 
-                            <RadioButton Content="{Binding Loc[NavShc308]}"
-                                         GroupName="NavSection"
-                                         IsChecked="{Binding IsShc308, Mode=TwoWay}"
-                                         Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
-                                         Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
-                                         HorizontalContentAlignment="Left" Padding="12,0,0,0" />
-                            <RadioButton Content="{Binding Loc[NavAxleLoad]}"
-                                         GroupName="NavSection"
-                                         IsChecked="{Binding IsAxleLoad, Mode=TwoWay}"
-                                         Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
-                                         Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
-                                         HorizontalContentAlignment="Left" Padding="12,0,0,0" />
-                            <RadioButton Content="{Binding Loc[NavGeogrid]}"
-                                         GroupName="NavSection"
-                                         IsChecked="{Binding IsGeogrid, Mode=TwoWay}"
-                                         Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
-                                         Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
-                                         HorizontalContentAlignment="Left" Padding="12,0,0,0" />
-                            <RadioButton Content="{Binding Loc[NavPaveDesigner]}"
-                                         GroupName="NavSection"
-                                         IsChecked="{Binding IsPaveDesigner, Mode=TwoWay}"
-                                         Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
-                                         Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
-                                         HorizontalContentAlignment="Left" Padding="12,0,0,0" />
-                            <RadioButton Content="{Binding Loc[NavAcpaTools]}"
-                                         GroupName="NavSection"
-                                         IsChecked="{Binding IsAcpaTools, Mode=TwoWay}"
-                                         Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
-                                         Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
-                                         HorizontalContentAlignment="Left" Padding="12,0,0,0" />
-                            <RadioButton Content="{Binding Loc[NavFlexible]}"
-                                         GroupName="NavSection"
-                                         IsChecked="{Binding IsFlexible, Mode=TwoWay}"
-                                         Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
-                                         Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
-                                         HorizontalContentAlignment="Left" Padding="12,0,0,0" />
-                            <RadioButton Content="{Binding Loc[NavRigid]}"
-                                         GroupName="NavSection"
-                                         IsChecked="{Binding IsRigid, Mode=TwoWay}"
-                                         Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
-                                         Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
-                                         HorizontalContentAlignment="Left" Padding="12,0,0,0" />
-                            <RadioButton Content="{Binding Loc[NavPcaRigid]}"
-                                         GroupName="NavSection"
-                                         IsChecked="{Binding IsPcaRigid, Mode=TwoWay}"
-                                         Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
-                                         Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
-                                         HorizontalContentAlignment="Left" Padding="12,0,0,0" />
-                            <RadioButton Content="{Binding Loc[NavMepdgLite]}"
-                                         GroupName="NavSection"
-                                         IsChecked="{Binding IsMepdgLite, Mode=TwoWay}"
-                                         Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
-                                         Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
-                                         HorizontalContentAlignment="Left" Padding="12,0,0,0" />
+                            <RadioButton GroupName="NavSection" IsChecked="{Binding IsShc308, Mode=TwoWay}" Style="{StaticResource SidebarNavItem}">
+                                <StackPanel Orientation="Horizontal">
+                                    <md:PackIcon Kind="Highway" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="#38BDF8" />
+                                    <TextBlock Text="{Binding Loc[NavShc308]}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton GroupName="NavSection" IsChecked="{Binding IsAxleLoad, Mode=TwoWay}" Style="{StaticResource SidebarNavItem}">
+                                <StackPanel Orientation="Horizontal">
+                                    <md:PackIcon Kind="TruckOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="#F59E0B" />
+                                    <TextBlock Text="{Binding Loc[NavAxleLoad]}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton GroupName="NavSection" IsChecked="{Binding IsGeogrid, Mode=TwoWay}" Style="{StaticResource SidebarNavItem}">
+                                <StackPanel Orientation="Horizontal">
+                                    <md:PackIcon Kind="Grid" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="#14B8A6" />
+                                    <TextBlock Text="{Binding Loc[NavGeogrid]}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton GroupName="NavSection" IsChecked="{Binding IsPaveDesigner, Mode=TwoWay}" Style="{StaticResource SidebarNavItem}">
+                                <StackPanel Orientation="Horizontal">
+                                    <md:PackIcon Kind="Parking" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="#A78BFA" />
+                                    <TextBlock Text="{Binding Loc[NavPaveDesigner]}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton GroupName="NavSection" IsChecked="{Binding IsAcpaTools, Mode=TwoWay}" Style="{StaticResource SidebarNavItem}">
+                                <StackPanel Orientation="Horizontal">
+                                    <md:PackIcon Kind="ThermometerAlert" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="#FB7185" />
+                                    <TextBlock Text="{Binding Loc[NavAcpaTools]}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton GroupName="NavSection" IsChecked="{Binding IsFlexible, Mode=TwoWay}" Style="{StaticResource SidebarNavItem}">
+                                <StackPanel Orientation="Horizontal">
+                                    <md:PackIcon Kind="LayersTripleOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="#94A3B8" />
+                                    <TextBlock Text="{Binding Loc[NavFlexible]}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton GroupName="NavSection" IsChecked="{Binding IsRigid, Mode=TwoWay}" Style="{StaticResource SidebarNavItem}">
+                                <StackPanel Orientation="Horizontal">
+                                    <md:PackIcon Kind="CubeOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="#94A3B8" />
+                                    <TextBlock Text="{Binding Loc[NavRigid]}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton GroupName="NavSection" IsChecked="{Binding IsPcaRigid, Mode=TwoWay}" Style="{StaticResource SidebarNavItem}">
+                                <StackPanel Orientation="Horizontal">
+                                    <md:PackIcon Kind="ViewGridOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="#94A3B8" />
+                                    <TextBlock Text="{Binding Loc[NavPcaRigid]}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton GroupName="NavSection" IsChecked="{Binding IsMepdgLite, Mode=TwoWay}" Style="{StaticResource SidebarNavItem}">
+                                <StackPanel Orientation="Horizontal">
+                                    <md:PackIcon Kind="SineWave" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="#60A5FA" />
+                                    <TextBlock Text="{Binding Loc[NavMepdgLite]}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
 
-                            <TextBlock Text="{Binding Loc[NavEconomicsOutput]}" FontSize="11" FontWeight="SemiBold" Margin="0,18,0,8" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                            <TextBlock Text="{Binding Loc[NavEconomicsOutput]}" FontSize="10.5" FontWeight="Bold" Margin="8,16,8,8" Foreground="#64748B" />
 
-                            <RadioButton Content="{Binding Loc[NavLcca]}"
-                                         GroupName="NavSection"
-                                         IsChecked="{Binding IsLcca, Mode=TwoWay}"
-                                         Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
-                                         Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
-                                         HorizontalContentAlignment="Left" Padding="12,0,0,0" />
-                            <RadioButton Content="{Binding Loc[NavCharts]}"
-                                         GroupName="NavSection"
-                                         IsChecked="{Binding IsCharts, Mode=TwoWay}"
-                                         Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
-                                         Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
-                                         HorizontalContentAlignment="Left" Padding="12,0,0,0" />
-                            <RadioButton Content="{Binding Loc[NavResults]}"
-                                         GroupName="NavSection"
-                                         IsChecked="{Binding IsResults, Mode=TwoWay}"
-                                         Style="{StaticResource MaterialDesignTabRadioButtonLeft}"
-                                         Margin="0,2,0,0" Height="38" HorizontalAlignment="Stretch"
-                                         HorizontalContentAlignment="Left" Padding="12,0,0,0" />
+                            <RadioButton GroupName="NavSection" IsChecked="{Binding IsLcca, Mode=TwoWay}" Style="{StaticResource SidebarNavItem}">
+                                <StackPanel Orientation="Horizontal">
+                                    <md:PackIcon Kind="CashMultiple" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="#34D399" />
+                                    <TextBlock Text="{Binding Loc[NavLcca]}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton GroupName="NavSection" IsChecked="{Binding IsCharts, Mode=TwoWay}" Style="{StaticResource SidebarNavItem}">
+                                <StackPanel Orientation="Horizontal">
+                                    <md:PackIcon Kind="ChartLine" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="#38BDF8" />
+                                    <TextBlock Text="{Binding Loc[NavCharts]}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton GroupName="NavSection" IsChecked="{Binding IsResults, Mode=TwoWay}" Style="{StaticResource SidebarNavItem}">
+                                <StackPanel Orientation="Horizontal">
+                                    <md:PackIcon Kind="ClipboardCheckOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="#FBBF24" />
+                                    <TextBlock Text="{Binding Loc[NavResults]}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
 
-                            <Border Margin="0,20,0,0" BorderBrush="{DynamicResource MaterialDesignDivider}" BorderThickness="0,1,0,0">
-                                <StackPanel Margin="0,14,0,0">
-                                    <TextBlock Text="{Binding Loc[NavTrafficShared]}" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,8" Foreground="{DynamicResource MaterialDesignBodyLight}" />
-                                    <TextBlock Margin="0,0,0,8" FontSize="13">
-                                        <Run Text="{Binding Loc[LabelDesignW18], Mode=OneWay}" Foreground="{DynamicResource MaterialDesignBodyLight}" />
-                                        <Run Text="{Binding Project.Traffic.DesignESAL, Mode=OneWay, StringFormat='{}{0:F3} M'}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryHueMidBrush}" />
+                            <!-- Shared Traffic KPI Card inside Dark Sidebar -->
+                            <Border Margin="2,18,2,0" Background="#1E293B" CornerRadius="10" Padding="12" BorderBrush="#334155" BorderThickness="1">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Loc[NavTrafficShared]}" FontSize="10" FontWeight="Bold" Foreground="#94A3B8" Margin="0,0,0,6" />
+                                    <TextBlock Margin="0,0,0,10" FontSize="13.5">
+                                        <Run Text="{Binding Loc[LabelDesignW18], Mode=OneWay}" Foreground="#CBD5E1" />
+                                        <Run Text="{Binding Project.Traffic.DesignESAL, Mode=OneWay, StringFormat='{}{0:F3} M'}" FontWeight="Bold" Foreground="#38BDF8" />
                                     </TextBlock>
                                     <Button Content="{Binding Loc[BtnEditTraffic]}"
                                             Style="{StaticResource MaterialDesignOutlinedButton}"
-                                            Margin="0,4,0,0" Height="36" HorizontalAlignment="Stretch"
+                                            BorderBrush="#38BDF8" Foreground="White"
+                                            Height="32" HorizontalAlignment="Stretch"
                                             Command="{Binding OpenTrafficCommand}" />
                                 </StackPanel>
                             </Border>
@@ -160,7 +244,7 @@
                     </ScrollViewer>
                 </Border>
 
-                <!-- Design surface -->
+                <!-- Center Workspace -->
                 <Grid Grid.Column="1">
                     <Grid Visibility="{Binding IsShc308, Converter={StaticResource BoolToVisibility}}">
                         <views:Shc308View DataContext="{Binding Project.Shc308}" />
@@ -199,25 +283,35 @@
                         <views:ResultsView />
                     </Grid>
                 </Grid>
+
+                <!-- Right Live Visual Engineering Schematic Panel -->
+                <views:VisualDiagramControl Grid.Column="2" />
             </Grid>
 
-            <!-- Bottom action bar -->
-            <Border Grid.Row="2" BorderBrush="{DynamicResource MaterialDesignDivider}" BorderThickness="0,1,0,0" Background="{DynamicResource MaterialDesignBackground}">
+            <!-- Bottom Action Bar -->
+            <Border Grid.Row="2" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" Background="White">
                 <Grid Height="56">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" Margin="16,0"
-                               TextTrimming="CharacterEllipsis"
-                               Foreground="{DynamicResource MaterialDesignBody}" />
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0">
+                        <md:PackIcon Kind="InformationOutline" Width="18" Height="18" Foreground="#0F766E" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" Foreground="#334155" FontWeight="Medium" />
+                    </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <Button Content="{Binding Loc[BtnCompute]}"
-                                Style="{StaticResource MaterialDesignRaisedButton}"
-                                Command="{Binding ComputeCommand}" Margin="8,0" MinWidth="144" />
+                        <Button Style="{StaticResource MaterialDesignRaisedButton}"
+                                Background="#0F766E" BorderBrush="#0F766E" Foreground="White"
+                                Command="{Binding ComputeCommand}" Margin="8,0" MinWidth="156" Height="38">
+                            <StackPanel Orientation="Horizontal">
+                                <md:PackIcon Kind="PlayCircleOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <TextBlock Text="{Binding Loc[BtnCompute]}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Button>
                         <Button Content="{Binding Loc[BtnResults]}"
-                                Style="{StaticResource MaterialDesignFlatButton}"
-                                Command="{Binding ShowResultsCommand}" Margin="4,0" MinWidth="92" />
+                                Style="{StaticResource MaterialDesignOutlinedButton}"
+                                Command="{Binding ShowResultsCommand}" Margin="4,0" MinWidth="96" Height="38" />
                     </StackPanel>
                 </Grid>
             </Border>

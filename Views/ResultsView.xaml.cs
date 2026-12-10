@@ -151,8 +151,8 @@ namespace PavementDesignApp.Views
                 Width = halfWidth * 2,
                 Height = height,
                 Fill = new SolidColorBrush(fillColor),
-                Stroke = new SolidColorBrush(Color.FromRgb(40, 40, 40)),
-                StrokeThickness = 1
+                Stroke = new SolidColorBrush(Color.FromRgb(30, 41, 59)),
+                StrokeThickness = 1.2
             };
             Canvas.SetLeft(rect, centerX - halfWidth);
             Canvas.SetTop(rect, topY);
@@ -160,14 +160,28 @@ namespace PavementDesignApp.Views
 
             var text = new TextBlock
             {
-                Text = thickness > 0 ? $"{label} — {thickness:F1} in" : label,
+                Text = thickness > 0 ? $"{label} — {thickness * 25.4:F0} mm ({thickness:F1} in)" : label,
                 FontSize = 12,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = textBrush
             };
-            Canvas.SetLeft(text, centerX - halfWidth + 12);
+            Canvas.SetLeft(text, centerX - halfWidth + 14);
             Canvas.SetTop(text, topY + Math.Max(3, height / 2 - 8));
             canvas.Children.Add(text);
+
+            // Right-side dimension line & ticks
+            if (thickness > 0)
+            {
+                double dimX = centerX + halfWidth + 10;
+                var dimBrush = new SolidColorBrush(Color.FromRgb(71, 85, 105));
+                canvas.Children.Add(new Line { X1 = dimX, Y1 = topY, X2 = dimX, Y2 = topY + height, Stroke = dimBrush, StrokeThickness = 1.2 });
+                canvas.Children.Add(new Line { X1 = dimX - 4, Y1 = topY, X2 = dimX + 4, Y2 = topY, Stroke = dimBrush, StrokeThickness = 1.2 });
+                canvas.Children.Add(new Line { X1 = dimX - 4, Y1 = topY + height, X2 = dimX + 4, Y2 = topY + height, Stroke = dimBrush, StrokeThickness = 1.2 });
+                var dimText = new TextBlock { Text = $"{thickness * 25.4:F0} mm", FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = dimBrush };
+                Canvas.SetLeft(dimText, dimX + 6);
+                Canvas.SetTop(dimText, topY + Math.Max(2, height / 2 - 7));
+                canvas.Children.Add(dimText);
+            }
         }
     }
 }
