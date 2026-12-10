@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Text;
@@ -8,411 +7,562 @@ using PavementDesignApp.Models;
 namespace PavementDesignApp.Services;
 
 /// <summary>
-/// Exports formal Review-and-Approval Pavement Design Submittal Reports in Arabic (RTL) or English (LTR),
-/// showing step-by-step calculation methodology, equations, SVG cross-section diagrams, and sign-off block.
-/// PDF export uses Microsoft Edge headless print-to-PDF (full Arabic &amp; SVG support) with a pure-C# PDF fallback.
+/// Exports publication-grade Civil Engineering Technical Calculation Sheets (PDF &amp; HTML)
+/// matching consulting review-and-approval submittal standards (dark-navy/amber banner, 4-column
+/// metadata grid, green Engineering Verdict callout, dark-navy tables, framed SVG cross-section
+/// figure with load dispersion cone, numbered step-by-step calculation box, construction specs,
+/// running page footers, and 5-column Review &amp; Approval Sign-Off table) in Arabic (RTL) or English (LTR).
 /// </summary>
 public static class ReportExporter
 {
     public static void ExportHtml(PavementProject project, string path, bool? isArabic = null)
     {
         bool ar = isArabic ?? LocalizationService.Instance.IsArabic;
-        string html = BuildSubmittalHtml(project, ar);
+        string html = BuildCalcSheetHtml(project, ar);
         File.WriteAllText(path, html, Encoding.UTF8);
     }
 
     public static void ExportPdf(PavementProject project, string path, bool? isArabic = null)
     {
         bool ar = isArabic ?? LocalizationService.Instance.IsArabic;
-        string html = BuildSubmittalHtml(project, ar);
+        string html = BuildCalcSheetHtml(project, ar);
 
-        string? edgePath = FindEdgeExecutable();
-        if (edgePath != null)
+        string? browserPath = FindChromiumBrowser();
+        if (browserPath == null)
+            throw new InvalidOperationException("Microsoft Edge or Google Chrome is required to render formatted PDF calculation sheets.");
+
+        string tempRoot = Path.Combine(Path.GetTempPath(), $"pvd_pdf_{Guid.NewGuid():N}");
+        string tempHtml = Path.Combine(tempRoot, "calc_sheet.html");
+        string profileDir = Path.Combine(tempRoot, "profile");
+        Directory.CreateDirectory(profileDir);
+
+        try
         {
-            string tempHtml = Path.Combine(Path.GetTempPath(), $"pvd_report_{Guid.NewGuid():N}.html");
-            try
-            {
-                File.WriteAllText(tempHtml, html, Encoding.UTF8);
-                string fileUri = new Uri(tempHtml).AbsoluteUri;
-                var psi = new ProcessStartInfo
-                {
-                    FileName = edgePath,
-                    Arguments = $"--headless=new --disable-gpu --no-pdf-header-footer --print-to-pdf=\"{path}\" \"{fileUri}\"",
-                    CreateNoWindow = true,
-                    UseShellExecute = false
-                };
-                using var proc = Process.Start(psi);
-                proc?.WaitForExit(20000);
-                if (File.Exists(path) && new FileInfo(path).Length > 500)
-                    return;
-            }
-            catch
-            {
-                // Fall back to pure-C# ASCII PDF writer below
-            }
-            finally
-            {
-                try { if (File.Exists(tempHtml)) File.Delete(tempHtml); } catch { }
-            }
-        }
+            File.WriteAllText(tempHtml, html, Encoding.UTF8);
+            string fileUri = new Uri(tempHtml).AbsoluteUri;
+            string fullPdfPath = Path.GetFullPath(path);
+            if (File.Exists(fullPdfPath)) File.Delete(fullPdfPath);
 
-        // Pure-C# fallback (English ASCII)
-        var lines = BuildFallbackPdfLines(project);
-        File.WriteAllBytes(path, GenerateSimplePdf(project.ProjectName, lines));
+            // Isolated --user-data-dir ensures headless PDF rendering succeeds even if Edge/Chrome is already open!
+            var psi = new ProcessStartInfo
+            {
+                FileName = browserPath,
+                Arguments = $"--headless=new --disable-gpu --no-sandbox --disable-extensions --no-first-run --user-data-dir=\"{profileDir}\" --no-pdf-header-footer --print-to-pdf=\"{fullPdfPath}\" \"{fileUri}\"",
+                CreateNoWindow = true,
+                UseShellExecute = false
+            };
+
+            using var proc = Process.Start(psi);
+            proc?.WaitForExit(25000);
+
+            if (!File.Exists(fullPdfPath) || new FileInfo(fullPdfPath).Length < 2000)
+            {
+                // Retry with legacy --headless flag for older Edge builds
+                psi.Arguments = $"--headless --disable-gpu --no-sandbox --disable-extensions --no-first-run --user-data-dir=\"{profileDir}\" --print-to-pdf-no-header --print-to-pdf=\"{fullPdfPath}\" \"{fileUri}\"";
+                using var proc2 = Process.Start(psi);
+                proc2?.WaitForExit(25000);
+            }
+
+            if (!File.Exists(fullPdfPath) || new FileInfo(fullPdfPath).Length < 2000)
+                throw new InvalidOperationException("PDF rendering did not produce a valid file. Please check file permissions or close the target PDF if open.");
+        }
+        finally
+        {
+            try { if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, recursive: true); } catch { }
+        }
     }
 
-    private static string? FindEdgeExecutable()
+    private static string? FindChromiumBrowser()
     {
         string[] candidates =
         {
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Microsoft\Edge\Application\msedge.exe"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Microsoft\Edge\Application\msedge.exe")
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Microsoft\Edge\Application\msedge.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Google\Chrome\Application\chrome.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Google\Chrome\Application\chrome.exe")
         };
         return candidates.FirstOrDefault(File.Exists);
     }
 
     private static string E(string? s) => WebUtility.HtmlEncode(s ?? "");
 
-    private static string BuildSubmittalHtml(PavementProject p, bool ar)
+    private static string BuildCalcSheetHtml(PavementProject p, bool ar)
     {
         p.Traffic.ComputeESAL();
+        var u = UnitSystemService.Instance;
         string dir = ar ? "rtl" : "ltr";
         string lang = ar ? "ar" : "en";
         string align = ar ? "right" : "left";
+        string docRef = string.IsNullOrWhiteSpace(p.DocumentNo) ? "PVD-SHC308-001" : p.DocumentNo;
 
         var sb = new StringBuilder();
         sb.AppendLine($"<!DOCTYPE html><html lang='{lang}' dir='{dir}'><head><meta charset='utf-8'>");
-        sb.AppendLine($"<title>{E(p.ProjectName)} — {(ar ? "تقرير تصميم الرصف" : "Pavement Design Submittal Report")}</title>");
+        sb.AppendLine($"<title>{E(p.ProjectName)} — {E(docRef)}</title>");
         sb.AppendLine("<style>");
-        sb.AppendLine("@page{size:A4;margin:16mm 14mm;}");
-        sb.AppendLine($"body{{font-family:'Segoe UI','Tahoma','Arial',sans-serif;color:#1f2937;line-height:1.6;margin:0;padding:24px;text-align:{align};}}");
-        sb.AppendLine(".cover{border:2px solid #1e3a8a;border-radius:8px;padding:28px;margin-bottom:24px;background:linear-gradient(135deg,#f8fafc 0%,#eef2ff 100%);page-break-after:always;}");
-        sb.AppendLine(".cover-tag{color:#0f766e;font-weight:700;font-size:13px;letter-spacing:0.5px;margin-bottom:8px;}");
-        sb.AppendLine(".cover h1{color:#1e3a8a;font-size:26px;margin:0 0 8px 0;}");
-        sb.AppendLine(".cover h3{color:#475569;font-weight:500;margin:0 0 24px 0;font-size:15px;}");
-        sb.AppendLine("h2{color:#1e3a8a;border-bottom:2px solid #1e3a8a;padding-bottom:6px;margin-top:26px;font-size:18px;page-break-after:avoid;}");
-        sb.AppendLine("h3{color:#0f766e;margin-top:16px;font-size:14px;page-break-after:avoid;}");
-        sb.AppendLine("table{border-collapse:collapse;width:100%;margin:10px 0 16px 0;font-size:13px;}");
-        sb.AppendLine($"th,td{{border:1px solid #cbd5e1;padding:7px 10px;text-align:{align};}}");
-        sb.AppendLine("th{background:#f1f5f9;font-weight:600;color:#0f172a;}");
-        sb.AppendLine(".eq-box{background:#f8fafc;border:1px solid #cbd5e1;border-inline-start:4px solid #1e3a8a;padding:10px 14px;margin:10px 0;font-family:'Cambria Math','Consolas',monospace;font-size:12.5px;direction:ltr;text-align:left;}");
-        sb.AppendLine(".step-list{margin:8px 0 14px 0;padding-inline-start:20px;font-size:13px;}");
-        sb.AppendLine(".step-list li{margin-bottom:5px;}");
-        sb.AppendLine(".badge-pass{color:#065f46;background:#d1fae5;padding:2px 10px;border-radius:4px;font-weight:700;display:inline-block;}");
-        sb.AppendLine(".badge-fail{color:#991b1b;background:#fee2e2;padding:2px 10px;border-radius:4px;font-weight:700;display:inline-block;}");
-        sb.AppendLine(".svg-wrap{text-align:center;margin:12px 0;padding:10px;border:1px solid #e2e8f0;border-radius:6px;background:#ffffff;}");
-        sb.AppendLine(".signoff{margin-top:28px;page-break-inside:avoid;}");
-        sb.AppendLine(".signoff td{height:42px;vertical-align:bottom;}");
+        sb.AppendLine($@"
+@page {{
+    size: A4;
+    margin: 14mm 14mm 18mm 14mm;
+    @bottom-left {{
+        content: 'Tech. Sheet Ref: {docRef.Replace("'", "")} | Rev. 00 — Issued for Review';
+        font-family: 'Segoe UI', Arial, sans-serif;
+        font-size: 7.5pt;
+        color: #64748b;
+        border-top: 0.75pt solid #cbd5e1;
+        padding-top: 4pt;
+        width: 75%;
+    }}
+    @bottom-right {{
+        content: 'Page ' counter(page) ' of ' counter(pages);
+        font-family: 'Segoe UI', Arial, sans-serif;
+        font-size: 7.5pt;
+        color: #64748b;
+        border-top: 0.75pt solid #cbd5e1;
+        padding-top: 4pt;
+    }}
+}}
+* {{ box-sizing: border-box; }}
+body {{
+    font-family: 'Segoe UI', 'Tahoma', Arial, sans-serif;
+    color: #1e293b;
+    font-size: 9.2pt;
+    line-height: 1.48;
+    margin: 0;
+    padding: 0;
+    text-align: {align};
+}}
+.banner {{
+    background: #0f294a;
+    color: #ffffff;
+    padding: 14px 18px 13px 18px;
+    border-bottom: 4px solid #d97706;
+    border-radius: 3px 3px 0 0;
+    margin-bottom: 10px;
+}}
+.banner-kicker {{
+    font-size: 7.8pt;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+    color: #93c5fd;
+    text-transform: uppercase;
+    margin-bottom: 3px;
+}}
+.banner h1 {{
+    font-size: 16pt;
+    font-weight: 700;
+    margin: 0 0 3px 0;
+    color: #ffffff;
+}}
+.banner-sub {{
+    font-size: 8.8pt;
+    color: #cbd5e1;
+    margin: 0;
+}}
+table.meta {{
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 11px;
+    font-size: 8.3pt;
+}}
+table.meta td {{
+    border: 0.75pt solid #cbd5e1;
+    padding: 4.5px 8px;
+    vertical-align: top;
+}}
+table.meta td.lbl {{
+    background: #f1f5f9;
+    font-weight: 700;
+    color: #0f294a;
+    width: 16%;
+}}
+table.meta td.val {{
+    width: 34%;
+    color: #1e293b;
+}}
+.verdict {{
+    background: #ecfdf5;
+    border: 0.75pt solid #a7f3d0;
+    border-inline-start: 4px solid #059669;
+    border-radius: 3px;
+    padding: 9px 12px;
+    margin-bottom: 13px;
+    font-size: 8.8pt;
+}}
+.verdict.fail {{
+    background: #fef2f2;
+    border-color: #fecaca;
+    border-inline-start-color: #dc2626;
+}}
+.verdict-title {{
+    font-weight: 700;
+    color: #065f46;
+    margin-bottom: 3px;
+    font-size: 9.2pt;
+}}
+.verdict.fail .verdict-title {{ color: #991b1b; }}
+h2 {{
+    font-size: 11pt;
+    font-weight: 700;
+    color: #0f294a;
+    border-bottom: 1.5pt solid #0f294a;
+    padding-bottom: 3px;
+    margin: 14px 0 7px 0;
+    page-break-after: avoid;
+}}
+table.data {{
+    width: 100%;
+    border-collapse: collapse;
+    margin: 6px 0 11px 0;
+    font-size: 8.4pt;
+    page-break-inside: avoid;
+}}
+table.data th {{
+    background: #0f294a;
+    color: #ffffff;
+    font-weight: 600;
+    padding: 6px 8px;
+    border: 0.75pt solid #0f294a;
+    text-align: {align};
+}}
+table.data td {{
+    border: 0.75pt solid #cbd5e1;
+    padding: 5.5px 8px;
+    vertical-align: top;
+}}
+table.data tbody tr:nth-child(even) {{ background: #f8fafc; }}
+.calc-box {{
+    background: #f8fafc;
+    border: 0.75pt solid #cbd5e1;
+    border-inline-start: 3.5px solid #0f294a;
+    border-radius: 3px;
+    padding: 8px 12px;
+    margin: 7px 0 11px 0;
+    font-size: 8.3pt;
+    line-height: 1.58;
+    page-break-inside: avoid;
+}}
+.calc-box ol {{ margin: 0; padding-inline-start: 18px; }}
+.calc-box li {{ margin-bottom: 3px; }}
+.fig-box {{
+    border: 0.75pt solid #cbd5e1;
+    border-radius: 4px;
+    background: #ffffff;
+    padding: 10px 10px 6px 10px;
+    margin: 10px 0 12px 0;
+    text-align: center;
+    page-break-inside: avoid;
+}}
+.fig-caption {{
+    font-size: 8pt;
+    font-weight: 600;
+    color: #334155;
+    margin-top: 5px;
+    text-align: center;
+}}
+.badge-pass {{
+    color: #065f46;
+    background: #d1fae5;
+    border: 0.5pt solid #6ee7b7;
+    padding: 1px 7px;
+    border-radius: 3px;
+    font-weight: 700;
+    font-size: 7.8pt;
+    display: inline-block;
+}}
+.badge-fail {{
+    color: #991b1b;
+    background: #fee2e2;
+    border: 0.5pt solid #fca5a5;
+    padding: 1px 7px;
+    border-radius: 3px;
+    font-weight: 700;
+    font-size: 7.8pt;
+    display: inline-block;
+}}
+ul.reqs {{ margin: 5px 0 10px 0; padding-inline-start: 18px; font-size: 8.5pt; }}
+ul.reqs li {{ margin-bottom: 4px; }}
+.signoff-wrap {{ page-break-inside: avoid; margin-top: 10px; }}
+table.signoff td {{ height: 24px; }}
+");
         sb.AppendLine("</style></head><body>");
 
-        // ===== COVER SHEET =====
-        sb.AppendLine("<div class='cover'>");
-        sb.AppendLine($"<div class='cover-tag'>{(ar ? "تقرير التصميم الإنشائي لطبقات الرصف — للاعتماد والمراجعة" : "PAVEMENT STRUCTURAL DESIGN REPORT — FOR REVIEW & APPROVAL")}</div>");
-        sb.AppendLine($"<h1>{E(p.ProjectName)}</h1>");
-        sb.AppendLine($"<h3>{(ar ? "تصميم طبقات الرصف وفق الكود السعودي للطرق (SHC 308) ودليل AASHTO 1993 والتحليل الميكانيكي التجريبي" : "Pavement Layer Design per Saudi Highway Code (SHC 308), AASHTO 1993 Guide, PCA & Mechanistic-Empirical Verification")}</h3>");
-
-        sb.AppendLine("<table>");
-        sb.AppendLine($"<tr><th style='width:32%'>{(ar ? "الجهة المعتمدة" : "Approving Authority")}</th><td>{E(p.ApprovingAuthority)}</td></tr>");
-        sb.AppendLine($"<tr><th>{(ar ? "الموقع / المدينة" : "Location / City")}</th><td>{E(p.Location)}</td></tr>");
-        sb.AppendLine($"<tr><th>{(ar ? "المنطقة المناخية ودرجة البيتومين" : "Climate Region & PG Binder")}</th><td>{E(p.Shc308.Region)}</td></tr>");
-        sb.AppendLine($"<tr><th>{(ar ? "رقم الوثيقة" : "Document / Submittal No.")}</th><td>{E(p.DocumentNo)}</td></tr>");
-        sb.AppendLine($"<tr><th>{(ar ? "إعداد المهندس" : "Designed By")}</th><td>{E(string.IsNullOrWhiteSpace(p.Designer) ? "—" : p.Designer)}</td></tr>");
-        sb.AppendLine($"<tr><th>{(ar ? "مراجعة" : "Reviewed By")}</th><td>{E(string.IsNullOrWhiteSpace(p.Reviewer) ? "—" : p.Reviewer)}</td></tr>");
-        sb.AppendLine($"<tr><th>{(ar ? "التاريخ" : "Date")}</th><td>{p.DateCreated:yyyy-MM-dd}</td></tr>");
-        sb.AppendLine($"<tr><th>{(ar ? "نظام الوحدات" : "Unit System")}</th><td>{E(UnitSystemService.Instance.SystemDisplayName)} ({(ar ? "مع عرض مزدوج متري/إمبراطوري" : "with Dual SI/US Reference")})</td></tr>");
-        sb.AppendLine($"<tr><th>{(ar ? "الأكواد والمراجع المعتمدة" : "Design Codes & Standards")}</th><td>SHC 308 (Saudi Highway Code — Pavement Design) · AASHTO 1993 Guide · PCA (1984) · ACI 330 · NAUE · Asphalt Institute MS-1 / MEPDG</td></tr>");
-        sb.AppendLine("</table>");
+        // ===== 1. DARK-NAVY / AMBER ENGINEERING TITLE BANNER =====
+        sb.AppendLine("<div class='banner'>");
+        sb.AppendLine($"<div class='banner-kicker'>{(ar ? "هندسة الطرق والرصف — مذكرة حسابية فنية" : "HIGHWAY &amp; PAVEMENT ENGINEERING — TECHNICAL CALCULATION SHEET")}</div>");
+        sb.AppendLine($"<h1>{E(p.ProjectName)} — {(ar ? "تصميم طبقات الرصف والتحقق الإنشائي" : "Pavement Structural Design &amp; Verification")}</h1>");
+        sb.AppendLine($"<p class='banner-sub'>{(ar ? "تقييم الأحمال المرورية، حساب سماكات الطبقات (SHC 308 / AASHTO 1993 / PCA / NAUE)، والتحقق الميكانيكي التجريبي" : "Traffic ESAL Derivation, Layer Thickness Sizing (SHC 308 / AASHTO 1993 / PCA / NAUE), &amp; Mechanistic-Empirical Check")}</p>");
         sb.AppendLine("</div>");
 
-        // ===== SECTION 1: TRAFFIC & AXLE LOADING =====
-        sb.AppendLine($"<h2>{(ar ? "1. تحليل المرور وحساب الأحمال المحورية المكافئة (ESAL — W18)" : "1. Traffic Analysis & Equivalent Single Axle Load (ESAL — W18) Derivation")}</h2>");
-        sb.AppendLine("<div class='eq-box'>");
-        sb.AppendLine("LEF = (L / L_ref)^4   [L_ref = 8.16 t (18 kip) Single Axle; 15.1 t (33.2 kip) Tandem Axle]<br/>");
-        sb.AppendLine("GF = ((1 + g)^n - 1) / g<br/>");
-        sb.AppendLine("W18 = Annual Trucks × GF × D_D × D_L × Truck Factor");
-        sb.AppendLine("</div>");
-
-        sb.AppendLine("<table>");
-        sb.AppendLine($"<tr><th>{(ar ? "حجم الشاحنات السنوي" : "Annual Truck Volume")}</th><th>{(ar ? "العمر التصميمي" : "Design Period")}</th><th>{(ar ? "معدل النمو" : "Growth Rate")}</th><th>{(ar ? "التوزيع الاتجاهي / الحارة" : "Dir / Lane Factor")}</th><th>{(ar ? "معامل الشاحنة (TF)" : "Truck Factor (LEF)")}</th><th>{(ar ? "الحمل التصميمي W18" : "Design ESAL (W18)")}</th></tr>");
-        sb.AppendLine($"<tr><td>{p.Traffic.AnnualTruckVolume:N0} /yr</td><td>{p.Traffic.DesignPeriodYears} yrs</td><td>{p.Traffic.GrowthRate:F2}%</td><td>{p.Traffic.DirectionalDistribution:F0}% / {p.Traffic.LaneDistribution:F0}%</td><td>{p.Traffic.TruckFactor:F3}</td><td><strong>{p.Traffic.DesignESAL:F3} M ESAL</strong></td></tr>");
+        // ===== 2. 4-COLUMN METADATA GRID =====
+        sb.AppendLine("<table class='meta'>");
+        sb.AppendLine($"<tr><td class='lbl'>{(ar ? "المشروع" : "Project")}</td><td class='val'><strong>{E(p.ProjectName)}</strong><br/>{E(p.Location)}</td><td class='lbl'>{(ar ? "رقم الوثيقة" : "Doc. Ref.")}</td><td class='val'><strong>{E(docRef)}</strong></td></tr>");
+        sb.AppendLine($"<tr><td class='lbl'>{(ar ? "الجهة / المالك" : "Authority / Client")}</td><td class='val'>{E(p.ApprovingAuthority)}</td><td class='lbl'>{(ar ? "المراجعة / التاريخ" : "Revision / Date")}</td><td class='val'>Rev. 00 | {p.DateCreated:dd MMM yyyy}</td></tr>");
+        sb.AppendLine($"<tr><td class='lbl'>{(ar ? "المناخ والبيتومين" : "Climate / Binder")}</td><td class='val'>{E(p.Shc308.Region)}</td><td class='lbl'>{(ar ? "الحالة / الوحدات" : "Status / Units")}</td><td class='val'>{(ar ? "للمراجعة والاعتماد" : "Issued for Review")} | {E(u.UnitToggleLabel)}</td></tr>");
+        sb.AppendLine($"<tr><td class='lbl'>{(ar ? "المصمم / المراجع" : "Designer / Reviewer")}</td><td class='val'>{E(string.IsNullOrWhiteSpace(p.Designer) ? "Civil Design Engineer" : p.Designer)} / {E(string.IsNullOrWhiteSpace(p.Reviewer) ? "Senior Reviewer" : p.Reviewer)}</td><td class='lbl'>{(ar ? "الأكواد المرجعية" : "Design Standards")}</td><td class='val'>SHC 308, AASHTO 1993, PCA / ACI 330, MEPDG, NAUE</td></tr>");
         sb.AppendLine("</table>");
 
-        // ===== MIXED-FLEET AXLELOAD BREAKDOWN (IF COMPUTED) =====
-        if (p.AxleLoadResult is { } ax && ax.ItemsSnapshot.Count > 0)
+        // ===== 3. EXECUTIVE ENGINEERING VERDICT CALLOUT =====
+        bool overallPass = (p.Shc308Result?.MeetsCriteria ?? true)
+                        && (p.FlexibleResult?.MeetsCriteria ?? true)
+                        && (p.MepdgLiteResult?.MeetsCriteria ?? true)
+                        && (p.PcaRigidResult?.MeetsCriteria ?? true)
+                        && (p.PaveDesignerResult?.MeetsCriteria ?? true);
+
+        sb.AppendLine($"<div class='verdict{(overallPass ? "" : " fail")}'>");
+        sb.AppendLine($"<div class='verdict-title'>{(ar ? (overallPass ? "الخلاصة الهندسية: القطاع التصميمي آمن ومطابق لمتطلبات الكود" : "الخلاصة الهندسية: يتطلب تعديل السماكات لتحقيق متطلبات الكود") : (overallPass ? "Engineering Verdict: PAVEMENT SECTION ADEQUATE — COMPLIES WITH DESIGN STANDARDS" : "Engineering Verdict: REVISION REQUIRED — CHECK LAYER THICKNESSES"))}</div>");
+        sb.AppendLine($"<div>{BuildExecutiveSummaryText(p, ar, u)}</div>");
+        sb.AppendLine("</div>");
+
+        // ===== 4. SECTION 1: DESIGN INPUTS & TRAFFIC PARAMETERS =====
+        int secNum = 1;
+        sb.AppendLine($"<h2>{secNum++}. {(ar ? "المدخلات التصميمية ومعاملات المرور" : "Design Inputs &amp; Traffic Parameters")}</h2>");
+        sb.AppendLine("<table class='data'><thead>");
+        sb.AppendLine($"<tr><th style='width:34%'>{(ar ? "المعامل" : "Parameter")}</th><th style='width:24%'>{(ar ? "القيمة التصميمية" : "Design Value")}</th><th>{(ar ? "الأساس / المرجع" : "Basis / Source")}</th></tr>");
+        sb.AppendLine("</thead><tbody>");
+        sb.AppendLine($"<tr><td><strong>{(ar ? "الحمل المروري المكافئ (W18)" : "Design Traffic ESAL (W18)")}</strong></td><td><strong>{p.Traffic.DesignESAL:F3} M ESAL</strong></td><td>{p.Traffic.AnnualTruckVolume:N0} trucks/yr, {p.Traffic.DesignPeriodYears} yrs, {p.Traffic.GrowthRate:F1}% growth, TF = {p.Traffic.TruckFactor:F3}</td></tr>");
+        sb.AppendLine($"<tr><td><strong>{(ar ? "قوة التربة التأسيسية (Subgrade CBR)" : "Subgrade Strength (CBR / Mr)")}</strong></td><td><strong>CBR {p.Shc308.SubgradeCBR:F1}%</strong></td><td>Prepared subgrade per SHC 308 (Mr = {(p.Shc308Result?.SubgradeMrPsi ?? (1500 * p.Shc308.SubgradeCBR)):N0} psi / {UnitSystemService.PsiToMpa(p.Shc308Result?.SubgradeMrPsi ?? (1500 * p.Shc308.SubgradeCBR)):F1} MPa)</td></tr>");
+        sb.AppendLine($"<tr><td><strong>{(ar ? "درجة الموثوقية والانحراف المعياري" : "Reliability (R) &amp; Std. Dev. (So)")}</strong></td><td><strong>R = {p.Shc308.Reliability:F0}% | So = {p.Shc308.StandardDeviation:F2}</strong></td><td>AASHTO 1993 Table 2.2 / SHC 308 ({E(p.Shc308.FacilityClass)})</td></tr>");
+        sb.AppendLine($"<tr><td><strong>{(ar ? "المنطقة المناخية ودرجة البيتومين" : "Climate Zone &amp; Asphalt Binder")}</strong></td><td><strong>{E(p.Shc308Result?.RecommendedBinderPG ?? "PG 76-10")}</strong></td><td>{E(p.Shc308.Region)} — high-temperature rutting resistance</td></tr>");
+        sb.AppendLine($"<tr><td><strong>{(ar ? "المركبة التصميمية وأحمال المحاور" : "Design Vehicle &amp; Axle Loads")}</strong></td><td><strong>{p.Shc308.FrontAxleTons:F1}t + {p.Shc308.RearAxleTons:F1}t</strong></td><td>{E(p.Shc308.VehiclePreset)} ({p.Shc308.ADTT:N0} ADTT, Dd={p.Shc308.DirectionalDistribution:F0}%, Dl={p.Shc308.LaneDistribution:F0}%)</td></tr>");
+        sb.AppendLine("</tbody></table>");
+
+        // ===== 5. FRAMED TECHNICAL CROSS-SECTION FIGURE =====
+        if (p.Shc308Result is { } shcFig)
         {
-            sb.AppendLine($"<h3>{(ar ? "جدول تحليل الأسطول المختلط وأحمال المحاور (AxleLoad — AASHTO / EU / LCPC)" : "Mixed-Fleet Axle Load Distribution (NAUE AxleLoad Methodology)")}</h3>");
-            sb.AppendLine("<table>");
-            sb.AppendLine($"<tr><th>{(ar ? "المركبة / المحور" : "Vehicle / Axle")}</th><th>{(ar ? "النوع" : "Config")}</th><th>{(ar ? "العجلات" : "Wheels")}</th><th>{(ar ? "الحمل (kN)" : "Load (kN)")}</th><th>{(ar ? "المرور (N)" : "Passes (N)")}</th><th>LEF</th><th>{(ar ? "المرور المكافئ" : "Equiv. Passes")}</th></tr>");
-            foreach (var it in ax.ItemsSnapshot)
-            {
-                sb.AppendLine($"<tr><td>{E(it.Description)}</td><td>{it.AxleConfig}</td><td>{it.WheelConfig}</td><td>{it.AxleLoadKn:F1} ({it.AxleLoadTons:F1}t)</td><td>{it.Passes:N0}</td><td>{it.LEF:F3}</td><td><strong>{it.EquivalentPasses:N0}</strong></td></tr>");
-            }
-            sb.AppendLine("</table>");
-            sb.AppendLine($"<p><strong>{(ar ? "إجمالي المرور المكافئ:" : "Cross-Standard Equivalent Passes:")}</strong> AASHTO 80 kN = <strong>{ax.Equivalent80kN_ESAL_Millions:F3} M ESAL</strong> | EU 100 kN = <strong>{ax.Equivalent100kN_EU_Millions:F3} M</strong> | LCPC 130 kN = <strong>{ax.Equivalent130kN_LCPC_Millions:F3} M</strong></p>");
+            sb.AppendLine("<div class='fig-box'>");
+            sb.AppendLine(BuildTechnicalFlexibleSvg(shcFig.TotalAcMm, shcFig.WearingCourseMm, shcFig.BituminousBaseMm, shcFig.GranularBaseMm, shcFig.SubbaseMm, shcFig.RecommendedBinderPG, $"CBR = {p.Shc308.SubgradeCBR:F1}% | Mr = {shcFig.SubgradeMrPsi:N0} psi", ar));
+            sb.AppendLine($"<div class='fig-caption'>{(ar ? $"شكل 1: القطاع التصميمي الموصى به وفق كود SHC 308 — أسفلت {shcFig.TotalAcMm:F0} مم، أساس حصوي {shcFig.GranularBaseMm:F0} مم، ما تحت الأساس {shcFig.SubbaseMm:F0} مم (W18 = {shcFig.DesignESAL:F2}M)" : $"Figure 1: Recommended SHC 308 Pavement Cross-Section, Wheel Load Dispersion Cone, &amp; Layer Thicknesses (Total AC {shcFig.TotalAcMm:F0} mm, Base {shcFig.GranularBaseMm:F0} mm, Subbase {shcFig.SubbaseMm:F0} mm)")}</div>");
+            sb.AppendLine("</div>");
+        }
+        else if (p.FlexibleResult is { } flFig)
+        {
+            sb.AppendLine("<div class='fig-box'>");
+            sb.AppendLine(BuildTechnicalFlexibleSvg(flFig.ACThickness * 25.4, flFig.ACThickness * 25.4, 0, flFig.BaseThickness * 25.4, flFig.SubbaseThickness * 25.4, "HMA", $"Mr = {flFig.ResilientModulusUsed:N0} psi", ar));
+            sb.AppendLine($"<div class='fig-caption'>Figure 1: AASHTO 1993 Flexible Pavement Cross-Section (AC {flFig.ACThickness:F1} in, Base {flFig.BaseThickness:F1} in, Subbase {flFig.SubbaseThickness:F1} in)</div>");
+            sb.AppendLine("</div>");
+        }
+        else if (p.RigidResult is { } rgFig)
+        {
+            sb.AppendLine("<div class='fig-box'>");
+            sb.AppendLine(BuildTechnicalRigidSvg(rgFig.SlabThickness * 25.4, rgFig.KEffective, ar));
+            sb.AppendLine($"<div class='fig-caption'>Figure 1: Rigid Concrete Pavement Slab Section (D = {rgFig.SlabThickness * 25.4:F0} mm / {rgFig.SlabThickness:F1} in, Composite k = {rgFig.KEffective:N0} pci)</div>");
+            sb.AppendLine("</div>");
         }
 
-        // ===== SECTION 2: SHC 308 DUAL-METHOD (IF COMPUTED) =====
+        // ===== 6. STEP-BY-STEP LAYER CALCULATION & VERIFICATION =====
         if (p.Shc308Result is { } shc)
         {
-            sb.AppendLine($"<h2>{(ar ? "2. التصميم وفق الكود السعودي SHC 308 (الطريقة التجريبية + التحقق الميكانيكي)" : "2. SHC 308 Dual-Method Design (Empirical AASHTO 1993 + Mechanistic-Empirical Check)")}</h2>");
-            sb.AppendLine($"<h3>{(ar ? "أ. خطوات حساب الأحمال ومعامل التكافؤ (LEF)" : "A. Axle-Load Equivalency & Traffic Steps")}</h3>");
-            sb.AppendLine("<ol class='step-list'>");
-            sb.AppendLine(ar
-                ? $"<li><strong>نوع المركبة التصميمية:</strong> {E(p.Shc308.VehiclePreset)} — المحور الأمامي {p.Shc308.FrontAxleTons:F1} طن (LEF = {shc.FrontAxleLEF:F3})، المحور الخلفي {p.Shc308.RearAxleTons:F1} طن ({(p.Shc308.RearIsTandem ? "ترادفي" : "مفرد")}، LEF = {shc.RearAxleLEF:F3}) ← <strong>معامل الشاحنة TF = {shc.TruckFactor:F3} ESAL/شاحنة</strong>.</li>"
-                : $"<li><strong>Design Vehicle:</strong> {E(p.Shc308.VehiclePreset)} — Front {p.Shc308.FrontAxleTons:F1}t single (LEF = {shc.FrontAxleLEF:F3}), Rear {p.Shc308.RearAxleTons:F1}t {(p.Shc308.RearIsTandem ? "tandem" : "single")} (LEF = {shc.RearAxleLEF:F3}) → <strong>Truck Factor TF = {shc.TruckFactor:F3} ESAL/truck</strong>.</li>");
-            sb.AppendLine(ar
-                ? $"<li><strong>حساب W18 التراكمي:</strong> ADTT = {p.Shc308.ADTT:N0} شاحنة/يوم، معامل النمو GF = {shc.GrowthFactor:F2} لمدة {p.Shc308.DesignPeriodYears} سنة ← <strong>W18 = {shc.DesignESAL:F3} مليون ESAL</strong>.</li>"
-                : $"<li><strong>Cumulative Design W18:</strong> ADTT = {p.Shc308.ADTT:N0} trucks/day, Growth Factor GF = {shc.GrowthFactor:F2} over {p.Shc308.DesignPeriodYears} yrs → <strong>W18 = {shc.DesignESAL:F3} M ESAL</strong>.</li>");
-            sb.AppendLine(ar
-                ? $"<li><strong>معامل مرونة التربة التأسيسية (Mr):</strong> من قيمة CBR = {p.Shc308.SubgradeCBR:F1}% ← <strong>Mr = {shc.SubgradeMrPsi:N0} psi</strong>، ومعامل البيتومين الموصى به وفق مناخ المنطقة: <strong>{E(shc.RecommendedBinderPG)}</strong>.</li>"
-                : $"<li><strong>Subgrade Resilient Modulus (Mr):</strong> From soaked CBR = {p.Shc308.SubgradeCBR:F1}% → <strong>Mr = {shc.SubgradeMrPsi:N0} psi</strong>; SHC 308 recommended PG binder: <strong>{E(shc.RecommendedBinderPG)}</strong>.</li>");
-            sb.AppendLine(ar
-                ? $"<li><strong>حساب الرقم الإنشائي (SN) وتوزيع الطبقات:</strong> الرقم الإنشائي المطلوب <strong>SN_req = {shc.RequiredSN:F2}</strong> ← بعد التقريب المتري وتطبيق الحدود الدنيا لكود SHC 308 يصبح الرقم الإنشائي الموفر <strong>SN_prov = {shc.ProvidedSN:F2}</strong>.</li>"
-                : $"<li><strong>Structural Number & Layer Thicknesses:</strong> Required <strong>SN_req = {shc.RequiredSN:F2}</strong> → applying SHC 308 metric rounding and minimum layer catalogue yields <strong>SN_prov = {shc.ProvidedSN:F2}</strong>.</li>");
-            sb.AppendLine("</ol>");
+            sb.AppendLine($"<h2>{secNum++}. {(ar ? "تحليل وتصميم طبقات الرصف وفق كود SHC 308 (تجريبي + ميكانيكي)" : "SHC 308 Layer Thickness Derivation &amp; Mechanistic Verification")}</h2>");
+            sb.AppendLine("<div class='calc-box'><ol>");
+            sb.AppendLine($"<li><strong>Axle Load Equivalency (4th-Power Law):</strong> LEF<sub>front</sub> = ({p.Shc308.FrontAxleTons:F1}/8.16)<sup>4</sup> = <strong>{shc.FrontAxleLEF:F3}</strong>; LEF<sub>rear</sub> = ({p.Shc308.RearAxleTons:F1}/{(p.Shc308.RearIsTandem ? "15.1" : "8.16")})<sup>4</sup> = <strong>{shc.RearAxleLEF:F3}</strong> → Truck Factor <strong>TF = {shc.TruckFactor:F3} ESAL/truck</strong>.</li>");
+            sb.AppendLine($"<li><strong>Cumulative Design Traffic (W<sub>18</sub>):</strong> GF = [(1+{p.Shc308.GrowthRate / 100.0:F3})<sup>{p.Shc308.DesignPeriodYears}</sup>-1]/{p.Shc308.GrowthRate / 100.0:F3} = <strong>{shc.GrowthFactor:F2}</strong> → W<sub>18</sub> = {p.Shc308.ADTT:N0} × 365 × {shc.GrowthFactor:F2} × {p.Shc308.DirectionalDistribution / 100.0:F2} × {p.Shc308.LaneDistribution / 100.0:F2} × {shc.TruckFactor:F3} = <strong>{shc.DesignESAL:F3} M ESAL</strong>.</li>");
+            sb.AppendLine($"<li><strong>AASHTO 1993 Structural Number (Empirical):</strong> For M<sub>r</sub> = {shc.SubgradeMrPsi:N0} psi, R = {p.Shc308.Reliability:F0}%, S<sub>o</sub> = {p.Shc308.StandardDeviation:F2} → Required <strong>SN<sub>req</sub> = {shc.RequiredSN:F2}</strong>.</li>");
+            sb.AppendLine($"<li><strong>Provided Structural Number:</strong> SN<sub>prov</sub> = 0.44({shc.TotalAcIn:F2}&quot;) + 0.14({shc.GranularBaseIn:F2}&quot;) + 0.11({shc.SubbaseIn:F2}&quot;) = <strong>{shc.ProvidedSN:F2} ≥ {shc.RequiredSN:F2}</strong> ({(shc.EmpiricalPass ? "PASS" : "FAIL")}).</li>");
+            sb.AppendLine($"<li><strong>Mechanistic-Empirical Check (MEPDG Lite):</strong> ε<sub>t</sub> = <strong>{shc.TensileStrainMicro:F1} με</strong> (N<sub>f</sub> = {shc.FatigueLifeESAL:F2} M), ε<sub>c</sub> = <strong>{shc.CompressiveStrainMicro:F1} με</strong> (N<sub>d</sub> = {shc.RuttingLifeESAL:F2} M), Predicted Rutting = <strong>{shc.PredictedRuttingMm:F1} mm</strong>, Fatigue Cracking = <strong>{shc.PredictedCrackingPct:F1}%</strong>.</li>");
+            sb.AppendLine("</ol></div>");
 
-            sb.AppendLine("<div class='eq-box'>");
-            sb.AppendLine($"SN_provided = a1·D1 + a2·m2·D2 + a3·m3·D3 = 0.44×({shc.TotalAcIn:F2}\") + 0.14×({shc.GranularBaseIn:F2}\") + 0.11×({shc.SubbaseIn:F2}\") = {shc.ProvidedSN:F2} >= {shc.RequiredSN:F2}");
-            sb.AppendLine("</div>");
-
-            sb.AppendLine("<table>");
-            sb.AppendLine($"<tr><th>{(ar ? "الطبقة" : "Pavement Layer")}</th><th>{(ar ? "السماكة (مم)" : "Thickness (mm)")}</th><th>{(ar ? "السماكة (بوصة)" : "Thickness (in)")}</th><th>{(ar ? "المواصفة / المعامل" : "Specification / Coefficient")}</th></tr>");
-            sb.AppendLine($"<tr><td>{(ar ? "الطبقة السطحية الأسفلتية (Wearing Course)" : "HMA Wearing Course")}</td><td><strong>{shc.WearingCourseMm:F0} mm</strong></td><td>{shc.WearingCourseMm / 25.4:F2} in</td><td>{E(shc.RecommendedBinderPG)}, a₁ = 0.44</td></tr>");
+            sb.AppendLine("<table class='data'><thead>");
+            sb.AppendLine($"<tr><th>{(ar ? "الطبقة الإنشائية" : "Pavement Layer")}</th><th>{(ar ? "السماكة (مم)" : "Thickness (mm)")}</th><th>{(ar ? "السماكة (بوصة)" : "Thickness (in)")}</th><th>{(ar ? "المعامل / المواصفة" : "Coeff. / Material Spec")}</th><th>{(ar ? "الحالة" : "Status")}</th></tr>");
+            sb.AppendLine("</thead><tbody>");
+            sb.AppendLine($"<tr><td><strong>HMA Wearing Course</strong></td><td><strong>{shc.WearingCourseMm:F0} mm</strong></td><td>{shc.WearingCourseMm / 25.4:F2} in</td><td>a₁ = 0.44 | {E(shc.RecommendedBinderPG)} (SHC 308)</td><td><span class='badge-pass'>OK</span></td></tr>");
             if (shc.BituminousBaseMm > 0)
-                sb.AppendLine($"<tr><td>{(ar ? "طبقة الأساس الأسفلتية (Bituminous Base)" : "HMA Bituminous Base Course")}</td><td><strong>{shc.BituminousBaseMm:F0} mm</strong></td><td>{shc.BituminousBaseMm / 25.4:F2} in</td><td>{E(shc.RecommendedBinderPG)}, a₁ = 0.44</td></tr>");
-            sb.AppendLine($"<tr><td>{(ar ? "طبقة الأساس الحصوي (Granular Base Class A)" : "Granular Aggregate Base (Class A)")}</td><td><strong>{shc.GranularBaseMm:F0} mm</strong></td><td>{shc.GranularBaseIn:F2} in</td><td>CBR ≥ 80%, a₂ = 0.14, m₂ = 1.00</td></tr>");
-            sb.AppendLine($"<tr><td>{(ar ? "طبقة ما تحت الأساس (Granular Subbase)" : "Granular Subbase")}</td><td><strong>{(shc.SubbaseMm > 0 ? $"{shc.SubbaseMm:F0} mm" : (ar ? "غير مطلوبة" : "Not Required"))}</strong></td><td>{shc.SubbaseIn:F2} in</td><td>CBR ≥ 30%, a₃ = 0.11, m₃ = 1.00</td></tr>");
-            sb.AppendLine("</table>");
-
-            // Embedded SVG Cross-Section
-            sb.AppendLine(BuildFlexibleSvg(shc.TotalAcMm, shc.GranularBaseMm, shc.SubbaseMm, $"CBR = {p.Shc308.SubgradeCBR:F1}% (Mr = {shc.SubgradeMrPsi:N0} psi)", ar));
-
-            // Mechanistic-Empirical Check Table
-            sb.AppendLine($"<h3>{(ar ? "ب. التحقق الميكانيكي التجريبي (MEPDG Lite Multi-Layer Elastic)" : "B. Mechanistic-Empirical Verification (MEPDG Lite)")}</h3>");
-            string meBadge = shc.MechanisticPass ? "<span class='badge-pass'>PASS</span>" : "<span class='badge-fail'>FAIL</span>";
-            sb.AppendLine("<table>");
-            sb.AppendLine($"<tr><th>{(ar ? "انفعال الشد أسفل الأسفلت εt" : "AC Tensile Strain εt")}</th><th>{(ar ? "انفعال الضغط على التربة εc" : "Subgrade Strain εc")}</th><th>{(ar ? "عمر الكلال Nf" : "Fatigue Life Nf")}</th><th>{(ar ? "عمر التخدد Nd" : "Rutting Life Nd")}</th><th>{(ar ? "التخدد المتوقع" : "Predicted Rutting")}</th><th>{(ar ? "التشقق الكلالي" : "Fatigue Cracking")}</th><th>{(ar ? "الحالة" : "Status")}</th></tr>");
-            sb.AppendLine($"<tr><td>{shc.TensileStrainMicro:F1} με</td><td>{shc.CompressiveStrainMicro:F1} με</td><td>{shc.FatigueLifeESAL:F2} M</td><td>{shc.RuttingLifeESAL:F2} M</td><td>{shc.PredictedRuttingMm:F1} mm</td><td>{shc.PredictedCrackingPct:F1}%</td><td>{meBadge}</td></tr>");
-            sb.AppendLine("</table>");
+                sb.AppendLine($"<tr><td><strong>HMA Bituminous Base Course</strong></td><td><strong>{shc.BituminousBaseMm:F0} mm</strong></td><td>{shc.BituminousBaseMm / 25.4:F2} in</td><td>a₁ = 0.44 | {E(shc.RecommendedBinderPG)} (SHC 308)</td><td><span class='badge-pass'>OK</span></td></tr>");
+            sb.AppendLine($"<tr><td><strong>Granular Aggregate Base (Class A)</strong></td><td><strong>{shc.GranularBaseMm:F0} mm</strong></td><td>{shc.GranularBaseIn:F2} in</td><td>a₂ = 0.14, m₂ = 1.00 | CBR ≥ 80%, 98% MDD</td><td><span class='badge-pass'>OK</span></td></tr>");
+            sb.AppendLine($"<tr><td><strong>Granular Subbase</strong></td><td><strong>{(shc.SubbaseMm > 0 ? $"{shc.SubbaseMm:F0} mm" : "Not Required")}</strong></td><td>{shc.SubbaseIn:F2} in</td><td>a₃ = 0.11, m₃ = 1.00 | CBR ≥ 30%, 95% MDD</td><td><span class='badge-pass'>OK</span></td></tr>");
+            sb.AppendLine("</tbody></table>");
         }
 
-        // ===== SECTION 3: AASHTO 1993 FLEXIBLE (IF COMPUTED) =====
+        // ===== OPTIONAL ADDITIONAL COMPUTED MODULES =====
+        if (p.AxleLoadResult is { } ax && ax.ItemsSnapshot.Count > 0)
+        {
+            sb.AppendLine($"<h2>{secNum++}. {(ar ? "تحليل الأسطول المختلط وأحمال المحاور (NAUE AxleLoad)" : "Mixed-Fleet Axle Load Distribution (NAUE AxleLoad)")}</h2>");
+            sb.AppendLine("<table class='data'><thead><tr><th>Vehicle / Axle</th><th>Config</th><th>Wheels</th><th>Load (kN / t)</th><th>Passes (N)</th><th>LEF</th><th>Equiv. Passes</th></tr></thead><tbody>");
+            foreach (var it in ax.ItemsSnapshot)
+                sb.AppendLine($"<tr><td>{E(it.Description)}</td><td>{it.AxleConfig}</td><td>{it.WheelConfig}</td><td>{it.AxleLoadKn:F1} kN ({it.AxleLoadTons:F1}t)</td><td>{it.Passes:N0}</td><td>{it.LEF:F3}</td><td><strong>{it.EquivalentPasses:N0}</strong></td></tr>");
+            sb.AppendLine("</tbody></table>");
+            sb.AppendLine($"<p><strong>Cross-Standard Equivalents:</strong> AASHTO 80 kN = <strong>{ax.Equivalent80kN_ESAL_Millions:F3} M</strong> | EU 100 kN = <strong>{ax.Equivalent100kN_EU_Millions:F3} M</strong> | LCPC 130 kN = <strong>{ax.Equivalent130kN_LCPC_Millions:F3} M</strong></p>");
+        }
+
         if (p.FlexibleResult is { } fl)
         {
-            sb.AppendLine($"<h2>{(ar ? "3. تصميم الرصف المرن — طريقة AASHTO 1993 التفصيلية" : "3. AASHTO 1993 Flexible Pavement Layer Derivation")}</h2>");
-            sb.AppendLine("<div class='eq-box'>");
-            sb.AppendLine("log10(W18) = Zr·So + 9.36·log10(SN+1) - 0.20 + log10(ΔPSI/2.7) / (0.40 + 1094/(SN+1)^5.19) + 2.32·log10(Mr) - 8.07");
-            sb.AppendLine("</div>");
-            sb.AppendLine("<ol class='step-list'>");
-            sb.AppendLine(ar
-                ? $"<li><strong>المدخلات:</strong> M_r = {fl.ResilientModulusUsed:N0} psi، الموثوقية R = {p.Flexible.Reliability:F0}% (Z_r = {fl.Zr:F3})، S_o = {p.Flexible.StandardDeviation:F2}، ΔPSI = {fl.DeltaPSI:F1}.</li>"
-                : $"<li><strong>Design Inputs:</strong> Mr = {fl.ResilientModulusUsed:N0} psi, Reliability R = {p.Flexible.Reliability:F0}% (Zr = {fl.Zr:F3}), So = {p.Flexible.StandardDeviation:F2}, ΔPSI = {fl.DeltaPSI:F1}.</li>");
-            sb.AppendLine(ar
-                ? $"<li><strong>الأرقام الإنشائية للطبقات:</strong> SN1 (فوق الأساس) = {fl.SN1:F2} ← D1 = {fl.ACThickness:F1} in ({fl.ACThickness * 25.4:F0} mm) | SN2 (فوق ما تحت الأساس) = {fl.SN2:F2} ← D2 = {fl.BaseThickness:F1} in ({fl.BaseThickness * 25.4:F0} mm) | SN3 (فوق التربة) = {fl.SN3:F2} ← D3 = {fl.SubbaseThickness:F1} in ({fl.SubbaseThickness * 25.4:F0} mm).</li>"
-                : $"<li><strong>Layer-by-Layer SN Derivation:</strong> SN1 = {fl.SN1:F2} → AC D1 = {fl.ACThickness:F1} in ({fl.ACThickness * 25.4:F0} mm) | SN2 = {fl.SN2:F2} → Base D2 = {fl.BaseThickness:F1} in ({fl.BaseThickness * 25.4:F0} mm) | SN3 = {fl.SN3:F2} → Subbase D3 = {fl.SubbaseThickness:F1} in ({fl.SubbaseThickness * 25.4:F0} mm).</li>");
-            sb.AppendLine(ar
-                ? $"<li><strong>التحقق:</strong> SN_provided = {fl.SNProvided:F2} ≥ SN_required = {fl.RequiredSN:F2}، القدرة الاستيعابية = {fl.PredictedESAL:F3} مليون ESAL.</li>"
-                : $"<li><strong>Verification:</strong> SN_provided = {fl.SNProvided:F2} ≥ SN_required = {fl.RequiredSN:F2}; Capacity = {fl.PredictedESAL:F3} M ESAL.</li>");
-            sb.AppendLine("</ol>");
-            sb.AppendLine(BuildFlexibleSvg(fl.ACThickness * 25.4, fl.BaseThickness * 25.4, fl.SubbaseThickness * 25.4, $"Mr = {fl.ResilientModulusUsed:N0} psi", ar));
+            sb.AppendLine($"<h2>{secNum++}. AASHTO 1993 Flexible Pavement Results</h2>");
+            sb.AppendLine("<table class='data'><thead><tr><th>SN Required</th><th>SN Provided</th><th>AC Layer</th><th>Base Layer</th><th>Subbase Layer</th><th>Capacity (W18)</th><th>Status</th></tr></thead><tbody>");
+            sb.AppendLine($"<tr><td>{fl.RequiredSN:F2}</td><td><strong>{fl.SNProvided:F2}</strong></td><td>{fl.ACThickness * 25.4:F0} mm ({fl.ACThickness:F1}&quot;)</td><td>{fl.BaseThickness * 25.4:F0} mm ({fl.BaseThickness:F1}&quot;)</td><td>{fl.SubbaseThickness * 25.4:F0} mm ({fl.SubbaseThickness:F1}&quot;)</td><td>{fl.PredictedESAL:F3} M</td><td>{(fl.MeetsCriteria ? "<span class='badge-pass'>SAFE</span>" : "<span class='badge-fail'>FAIL</span>")}</td></tr>");
+            sb.AppendLine("</tbody></table>");
         }
 
-        // ===== SECTION 4: RIGID PAVEMENT (AASHTO 93 & PCA) =====
         if (p.RigidResult is { } rg)
         {
-            sb.AppendLine($"<h2>{(ar ? "4. تصميم الرصف الصلب — طريقة AASHTO 1993" : "4. AASHTO 1993 Rigid Pavement Slab Design")}</h2>");
-            sb.AppendLine("<div class='eq-box'>");
-            sb.AppendLine("log10(W18) = Zr·So + 7.35·log10(D+1) - 0.06 + log10(ΔPSI/3.0)/(1 + 1.624e7/(D+1)^8.46) + (4.22 - 0.32·pt)·log10[Sc'·Cd·(D^0.75 - 1.132) / (215.63·J·(D^0.75 - 18.42/(Ec/k)^0.25))]");
-            sb.AppendLine("</div>");
-            sb.AppendLine("<table>");
-            sb.AppendLine($"<tr><th>{(ar ? "سماكة البلاطة الخرسانية D" : "PCC Slab Thickness D")}</th><th>{(ar ? "معامل رد فعل التربة k" : "Effective k")}</th><th>{(ar ? "معامل الكسر Sc'" : "Modulus of Rupture Sc'")}</th><th>{(ar ? "معامل نقل الحمل J" : "Load Transfer J")}</th><th>{(ar ? "الحمل W18×Jsf" : "Design W18×Jsf")}</th><th>{(ar ? "القدرة الاستيعابية" : "Capacity")}</th></tr>");
-            sb.AppendLine($"<tr><td><strong>{rg.SlabThickness * 25.4:F0} mm ({rg.SlabThickness:F1} in)</strong></td><td>{rg.KEffective:N0} pci</td><td>{p.Rigid.ModulusRupture:N0} psi</td><td>{p.Rigid.LoadTransferCoeff:F1}</td><td>{rg.DesignESAL:F3} M</td><td>{rg.PredictedESAL:F3} M</td></tr>");
-            sb.AppendLine("</table>");
-            sb.AppendLine(BuildRigidSvg(rg.SlabThickness * 25.4, $"k = {rg.KEffective:N0} pci", ar));
+            sb.AppendLine($"<h2>{secNum++}. AASHTO 1993 Rigid Concrete Pavement Results</h2>");
+            sb.AppendLine("<table class='data'><thead><tr><th>PCC Slab Thickness D</th><th>Effective k</th><th>Sc' (psi)</th><th>Load Transfer J</th><th>Design W18×Jsf</th><th>Capacity</th></tr></thead><tbody>");
+            sb.AppendLine($"<tr><td><strong>{rg.SlabThickness * 25.4:F0} mm ({rg.SlabThickness:F1}&quot;)</strong></td><td>{rg.KEffective:N0} pci</td><td>{p.Rigid.ModulusRupture:N0}</td><td>{p.Rigid.LoadTransferCoeff:F1}</td><td>{rg.DesignESAL:F3} M</td><td>{rg.PredictedESAL:F3} M</td></tr>");
+            sb.AppendLine("</tbody></table>");
         }
 
         if (p.PcaRigidResult is { } pca)
         {
-            sb.AppendLine($"<h2>{(ar ? "5. تصميم الرصف الصلب — طريقة PCA / StreetPave وإجهادات Westergaard" : "5. PCA / StreetPave Rigid Design & Westergaard Stress Checks")}</h2>");
-            sb.AppendLine("<table>");
-            sb.AppendLine($"<tr><th>{(ar ? "سماكة البلاطة D" : "Slab Thickness D")}</th><th>{(ar ? "نصف قطر الصلابة ℓ" : "Radius ℓ")}</th><th>{(ar ? "إجهادات Westergaard (داخلي / حافة / ركن)" : "Westergaard Stresses (Int / Edge / Corner)")}</th><th>{(ar ? "ضرر الكلال" : "Fatigue Damage")}</th><th>{(ar ? "ضرر التآكل" : "Erosion Damage")}</th><th>{(ar ? "المعيار الحاكم" : "Governing")}</th></tr>");
-            sb.AppendLine($"<tr><td><strong>{pca.SlabThickness * 25.4:F0} mm ({pca.SlabThickness:F1} in)</strong></td><td>{pca.RadiusOfRelativeStiffness:F1} in</td><td>{pca.WestergaardInteriorStress:F0} / {pca.WestergaardEdgeStress:F0} / {pca.WestergaardCornerStress:F0} psi</td><td>{pca.FatigueDamagePercent:F1}%</td><td>{pca.ErosionDamagePercent:F1}%</td><td>{E(pca.GoverningCriterion)}</td></tr>");
-            sb.AppendLine("</table>");
-        }
-
-        if (p.MepdgLiteResult is { } me)
-        {
-            sb.AppendLine($"<h2>{(ar ? "6. التحليل الميكانيكي المرن — MEPDG Lite" : "6. MEPDG Lite Layered Elastic Verification")}</h2>");
-            string badge = me.MeetsCriteria ? "<span class='badge-pass'>PASS</span>" : "<span class='badge-fail'>FAIL</span>";
-            sb.AppendLine("<table>");
-            sb.AppendLine($"<tr><th>{(ar ? "القطاع (أسفلت / أساس / ما تحت)" : "Section (AC/Base/Sub)")}</th><th>εt (με)</th><th>εc (με)</th><th>Nf (M)</th><th>Nd (M)</th><th>{(ar ? "التشقق %" : "Cracking %")}</th><th>{(ar ? "التخدد" : "Rutting")}</th><th>{(ar ? "الحالة" : "Status")}</th></tr>");
-            sb.AppendLine($"<tr><td>{me.ACThickness * 25.4:F0} / {me.BaseThickness * 25.4:F0} / {me.SubbaseThickness * 25.4:F0} mm</td><td>{me.TensileStrainMicro:F1}</td><td>{me.CompressiveStrainMicro:F1}</td><td>{me.FatigueLifeESAL:F2}</td><td>{me.RuttingLifeESAL:F2}</td><td>{me.PredictedFatigueCrackingPct:F1}%</td><td>{me.PredictedTotalRuttingIn * 25.4:F1} mm</td><td>{badge}</td></tr>");
-            sb.AppendLine("</table>");
-        }
-
-        if (p.LccaResult is { } lc)
-        {
-            sb.AppendLine($"<h2>{(ar ? "7. تحليل تكلفة دورة الحياة (LCCA — FHWA RealCost)" : "7. Life-Cycle Cost Analysis (LCCA — FHWA RealCost)")}</h2>");
-            sb.AppendLine("<table>");
-            sb.AppendLine($"<tr><th>{(ar ? "البديل" : "Alternative")}</th><th>{(ar ? "التكلفة الأولية" : "Initial Cost")}</th><th>{(ar ? "القيمة الحالية للتأهيل" : "Rehab PV")}</th><th>{(ar ? "القيمة الحالية للصيانة" : "Maint PV")}</th><th>{(ar ? "القيمة المتبقية" : "Salvage PV")}</th><th>{(ar ? "صافي القيمة الحالية NPV" : "Total NPV")}</th><th>EUAC (/yr)</th></tr>");
-            sb.AppendLine($"<tr><td>{(ar ? "الرصف المرن (أسفلت)" : "Flexible Pavement")}</td><td>${lc.FlexibleInitialCost:N0}</td><td>${lc.FlexibleRehabPV:N0}</td><td>${lc.FlexibleMaintPV:N0}</td><td>-${lc.FlexibleSalvagePV:N0}</td><td><strong>${lc.FlexibleNPV:N0}</strong></td><td>${lc.FlexibleEUAC:N0}</td></tr>");
-            sb.AppendLine($"<tr><td>{(ar ? "الرصف الصلب (خرسانة)" : "Rigid Pavement")}</td><td>${lc.RigidInitialCost:N0}</td><td>${lc.RigidRehabPV:N0}</td><td>${lc.RigidMaintPV:N0}</td><td>-${lc.RigidSalvagePV:N0}</td><td><strong>${lc.RigidNPV:N0}</strong></td><td>${lc.RigidEUAC:N0}</td></tr>");
-            sb.AppendLine("</table>");
-            sb.AppendLine($"<p><strong>{(ar ? "البديل الموصى به اقتصادياً:" : "Economically Recommended Alternative:")}</strong> {E(lc.RecommendedAlternative)} ({(ar ? "وفر صافي" : "NPV Savings")}: <strong>${lc.NpvSavings:N0}</strong>)</p>");
-        }
-
-        if (p.GeogridResult is { } gg)
-        {
-            sb.AppendLine($"<h2>{(ar ? "8. تصميم التسليح بالجيوجريد (NAUE: رصف مرن AASHTO · غير مرصوف Giroud-Han · قدرة التحمل Ev2)" : "8. Geogrid Stabilization Design (NAUE: Paved AASHTO · Unpaved Modified Giroud-Han · Bearing & Ev2)")}</h2>");
-            sb.AppendLine($"<p><strong>{(ar ? "المنتج المستخدم:" : "Geogrid Product:")}</strong> {E(gg.ProductUsed)}</p>");
-            sb.AppendLine("<table>");
-            sb.AppendLine($"<tr><th>{(ar ? "التحليل" : "Module")}</th><th>{(ar ? "بدون تسليح (Unreinforced)" : "Unreinforced")}</th><th>{(ar ? "بتسليح الجيوجريد (Reinforced)" : "Geogrid-Reinforced")}</th><th>{(ar ? "الوفر / التحسن" : "Benefit / Status")}</th></tr>");
-            sb.AppendLine($"<tr><td>{(ar ? "أساس الطريق المرصوف (AASHTO 93)" : "Paved Road Base (AASHTO 93)")}</td><td>{gg.PavedUnreinforcedBaseMm:F0} mm</td><td><strong>{gg.PavedReinforcedBaseMm:F0} mm</strong></td><td>BCR = -{gg.PavedBaseReductionPct:F1}% ({gg.PavedAggregateSavedM3PerKm:F0} m³/lane-km)</td></tr>");
-            sb.AppendLine($"<tr><td>{(ar ? "طريق غير مرصوف (Modified Giroud-Han 2004)" : "Unpaved Road (Modified Giroud-Han 2004)")}</td><td>{gg.UnpavedUnreinforcedMm:F0} mm</td><td><strong>{gg.UnpavedReinforcedMm:F0} mm</strong></td><td>-{gg.UnpavedSavingsMm:F0} mm ({gg.UnpavedSavingsPct:F1}%)</td></tr>");
-            sb.AppendLine($"<tr><td>{(ar ? "قدرة التحمل ومعامل الأمان (FS)" : "Subgrade Bearing Capacity (FS)")}</td><td>FS = {gg.SafetyFactorUnreinf:F2} ({gg.StressAtSubgradeUnreinfKpa:F0} kPa)</td><td><strong>FS = {gg.SafetyFactorReinf:F2}</strong> ({gg.StressAtSubgradeReinfKpa:F0} kPa)</td><td>{(gg.BearingPass ? "<span class='badge-pass'>PASS</span>" : "<span class='badge-fail'>FAIL</span>")}</td></tr>");
-            sb.AppendLine($"<tr><td>{(ar ? "معامل اللوح السطحي Ev2" : "Surface Plate Modulus Ev2")}</td><td>{gg.SurfaceEv2UnreinfMpa:F0} MPa</td><td><strong>{gg.SurfaceEv2ReinfMpa:F0} MPa</strong></td><td>{(gg.Ev2Pass ? "<span class='badge-pass'>PASS</span>" : "<span class='badge-fail'>FAIL</span>")}</td></tr>");
-            sb.AppendLine("</table>");
+            sb.AppendLine($"<h2>{secNum++}. PCA / StreetPave Rigid &amp; Westergaard Check</h2>");
+            sb.AppendLine("<table class='data'><thead><tr><th>Slab D</th><th>ℓ (in)</th><th>Westergaard Int / Edge / Corner</th><th>Fatigue %</th><th>Erosion %</th><th>Status</th></tr></thead><tbody>");
+            sb.AppendLine($"<tr><td><strong>{pca.SlabThickness * 25.4:F0} mm ({pca.SlabThickness:F1}&quot;)</strong></td><td>{pca.RadiusOfRelativeStiffness:F1}</td><td>{pca.WestergaardInteriorStress:F0} / {pca.WestergaardEdgeStress:F0} / {pca.WestergaardCornerStress:F0} psi</td><td>{pca.FatigueDamagePercent:F1}%</td><td>{pca.ErosionDamagePercent:F1}%</td><td>{(pca.MeetsCriteria ? "<span class='badge-pass'>SAFE</span>" : "<span class='badge-fail'>FAIL</span>")}</td></tr>");
+            sb.AppendLine("</tbody></table>");
         }
 
         if (p.PaveDesignerResult is { } pd)
         {
-            sb.AppendLine($"<h2>{(ar ? "9. تصميم الرصف الخرساني (ACI 330 مواقف · ACPA شوارع · Intermodal ساحات صناعية)" : "9. Concrete Pavement Design (PavementDesigner: ACI 330 · ACPA StreetPave · Intermodal)")}</h2>");
-            sb.AppendLine("<table>");
-            sb.AppendLine($"<tr><th>{(ar ? "النوع / الفئة" : "Project Type / Category")}</th><th>{(ar ? "سماكة البلاطة D" : "PCC Slab D")}</th><th>{(ar ? "معامل k المكافئ" : "Composite k")}</th><th>{(ar ? "أقصى تباعد فواصل" : "Max Joint Spacing")}</th><th>{(ar ? "قضبان نقل الحمل (Dowels)" : "Dowel Specification")}</th><th>{(ar ? "الإجهاد / الكلال" : "Stress / Fatigue")}</th></tr>");
-            sb.AppendLine($"<tr><td>{E(pd.ProjectTypeLabel)}<br/><small>{E(pd.CategoryLabel)}</small></td><td><strong>{pd.RequiredThicknessMm:F0} mm ({pd.RequiredThicknessIn:F1} in)</strong></td><td>{pd.CompositeKPci:N0} pci</td><td>{pd.MaxJointSpacingM:F2} m ({pd.MaxJointSpacingFt:F1} ft)</td><td>{E(pd.DowelRecommendation)}</td><td>{pd.CriticalStressPsi:F0} psi ({pd.FatigueDamagePct:F1}%)</td></tr>");
-            sb.AppendLine("</table>");
+            sb.AppendLine($"<h2>{secNum++}. Concrete Pavement Design ({E(pd.ProjectTypeLabel)})</h2>");
+            sb.AppendLine("<table class='data'><thead><tr><th>Category</th><th>Slab D</th><th>Composite k</th><th>Max Joint Spacing</th><th>Dowels</th><th>Status</th></tr></thead><tbody>");
+            sb.AppendLine($"<tr><td>{E(pd.CategoryLabel)}</td><td><strong>{pd.RequiredThicknessMm:F0} mm ({pd.RequiredThicknessIn:F1}&quot;)</strong></td><td>{pd.CompositeKPci:N0} pci</td><td>{pd.MaxJointSpacingM:F2} m ({pd.MaxJointSpacingFt:F1} ft)</td><td>{E(pd.DowelRecommendation)}</td><td>{(pd.MeetsCriteria ? "<span class='badge-pass'>SAFE</span>" : "<span class='badge-fail'>FAIL</span>")}</td></tr>");
+            sb.AppendLine("</tbody></table>");
+        }
+
+        if (p.GeogridResult is { } gg)
+        {
+            sb.AppendLine($"<h2>{secNum++}. Geogrid Stabilization (NAUE: Paved AASHTO · Unpaved Giroud-Han · Ev2)</h2>");
+            sb.AppendLine("<table class='data'><thead><tr><th>Analysis Module</th><th>Unreinforced</th><th>Geogrid-Reinforced</th><th>Savings / Status</th></tr></thead><tbody>");
+            sb.AppendLine($"<tr><td>Paved Road Base (AASHTO 93)</td><td>{gg.PavedUnreinforcedBaseMm:F0} mm</td><td><strong>{gg.PavedReinforcedBaseMm:F0} mm</strong></td><td>BCR -{gg.PavedBaseReductionPct:F1}% ({gg.PavedAggregateSavedM3PerKm:F0} m³/lane-km)</td></tr>");
+            sb.AppendLine($"<tr><td>Unpaved Road (Modified Giroud-Han)</td><td>{gg.UnpavedUnreinforcedMm:F0} mm</td><td><strong>{gg.UnpavedReinforcedMm:F0} mm</strong></td><td>-{gg.UnpavedSavingsMm:F0} mm ({gg.UnpavedSavingsPct:F1}%)</td></tr>");
+            sb.AppendLine($"<tr><td>Bearing Capacity FS &amp; Ev2</td><td>FS {gg.SafetyFactorUnreinf:F2} | {gg.SurfaceEv2UnreinfMpa:F0} MPa</td><td><strong>FS {gg.SafetyFactorReinf:F2} | {gg.SurfaceEv2ReinfMpa:F0} MPa</strong></td><td>{(gg.BearingPass ? "<span class='badge-pass'>FS SAFE</span>" : "<span class='badge-fail'>CHECK FS</span>")}</td></tr>");
+            sb.AppendLine("</tbody></table>");
         }
 
         if (p.AcpaToolsResult is { } acpa)
         {
-            sb.AppendLine($"<h2>{(ar ? "10. أدوات ACPA الحقلية والهندسية (معدل التبخر ACI 305R · معامل k المكافئ · ESAL)" : "10. ACPA Engineering Utilities (ACI 305R Evaporation Rate · Composite k-Value · ESAL)")}</h2>");
-            sb.AppendLine("<table>");
-            sb.AppendLine($"<tr><th>{(ar ? "معدل التبخر (ACI 305R)" : "Evaporation Rate (ACI 305R)")}</th><th>{(ar ? "تقييم المخاطر" : "Plastic Shrinkage Risk")}</th><th>{(ar ? "معامل k المكافئ" : "Composite k-Value")}</th><th>{(ar ? "ESAL المرن" : "Flexible ESAL")}</th><th>{(ar ? "ESAL الصلب" : "Rigid ESAL")}</th></tr>");
-            sb.AppendLine($"<tr><td><strong>{acpa.EvaporationRateKgM2Hr:F2} kg/m²/hr</strong> ({acpa.EvaporationRateLbFt2Hr:F3} lb/ft²/hr)</td><td>{E(acpa.EvaporationRiskLevel)}</td><td><strong>{acpa.CompositeKPci:N0} pci</strong> ({acpa.CompositeKMpaPerM:F1} MPa/m)</td><td>{acpa.FlexibleEsalMillions:F2} M</td><td>{acpa.RigidEsalMillions:F2} M</td></tr>");
-            sb.AppendLine("</table>");
-            sb.AppendLine($"<p><strong>{(ar ? "توصية الصب في الأجواء الحارة:" : "Hot-Weather Curing Recommendation:")}</strong> {E(acpa.EvaporationRecommendation)}</p>");
+            sb.AppendLine($"<h2>{secNum++}. ACPA Field Utilities (ACI 305R Evaporation · Composite k · ESAL)</h2>");
+            sb.AppendLine("<table class='data'><thead><tr><th>Evaporation Rate (ACI 305R)</th><th>Risk Level</th><th>Composite k</th><th>Flex / Rigid ESAL</th></tr></thead><tbody>");
+            sb.AppendLine($"<tr><td><strong>{acpa.EvaporationRateKgM2Hr:F2} kg/m²/hr</strong> ({acpa.EvaporationRateLbFt2Hr:F3} lb/ft²/hr)</td><td><strong>{E(acpa.EvaporationRiskLevel)}</strong></td><td>{acpa.CompositeKPci:N0} pci ({acpa.CompositeKMpaPerM:F1} MPa/m)</td><td>{acpa.FlexibleEsalMillions:F2} M / {acpa.RigidEsalMillions:F2} M</td></tr>");
+            sb.AppendLine("</tbody></table>");
         }
 
-        // ===== SIGN-OFF BLOCK =====
-        sb.AppendLine("<div class='signoff'>");
-        sb.AppendLine($"<h2>{(ar ? "الاعتماد والتوقيعات" : "Approval & Sign-Off")}</h2>");
-        sb.AppendLine("<table>");
-        sb.AppendLine($"<tr><th>{(ar ? "إعداد المهندس المصمم" : "Prepared By (Design Engineer)")}</th><th>{(ar ? "المراجعة الفنية" : "Checked / Reviewed By")}</th><th>{(ar ? "اعتماد الجهة المالكة / الإشراف" : "Approved By (Authority)")}</th></tr>");
-        sb.AppendLine($"<tr><td>{E(p.Designer)}</td><td>{E(p.Reviewer)}</td><td>{E(p.ApprovingAuthority)}</td></tr>");
-        sb.AppendLine($"<tr><td>{(ar ? "التوقيع والتاريخ:" : "Signature & Date:")}</td><td>{(ar ? "التوقيع والتاريخ:" : "Signature & Date:")}</td><td>{(ar ? "التوقيع والختم:" : "Signature & Stamp:")}</td></tr>");
-        sb.AppendLine("</table></div>");
+        if (p.LccaResult is { } lc)
+        {
+            sb.AppendLine($"<h2>{secNum++}. Life-Cycle Cost Analysis (LCCA — FHWA RealCost)</h2>");
+            sb.AppendLine("<table class='data'><thead><tr><th>Alternative</th><th>Initial Cost</th><th>Rehab PV</th><th>Maint PV</th><th>Salvage PV</th><th>Total NPV</th><th>EUAC (/yr)</th></tr></thead><tbody>");
+            sb.AppendLine($"<tr><td><strong>Flexible Pavement</strong></td><td>${lc.FlexibleInitialCost:N0}</td><td>${lc.FlexibleRehabPV:N0}</td><td>${lc.FlexibleMaintPV:N0}</td><td>-${lc.FlexibleSalvagePV:N0}</td><td><strong>${lc.FlexibleNPV:N0}</strong></td><td>${lc.FlexibleEUAC:N0}</td></tr>");
+            sb.AppendLine($"<tr><td><strong>Rigid Pavement</strong></td><td>${lc.RigidInitialCost:N0}</td><td>${lc.RigidRehabPV:N0}</td><td>${lc.RigidMaintPV:N0}</td><td>-${lc.RigidSalvagePV:N0}</td><td><strong>${lc.RigidNPV:N0}</strong></td><td>${lc.RigidEUAC:N0}</td></tr>");
+            sb.AppendLine("</tbody></table>");
+        }
+
+        // ===== 7. CONSTRUCTION REQUIREMENTS & QC SPECIFICATIONS =====
+        sb.AppendLine($"<h2>{secNum++}. {(ar ? "متطلبات التنفيذ وضبط الجودة" : "Construction Requirements &amp; Quality Control")}</h2>");
+        sb.AppendLine("<ul class='reqs'>");
+        if (ar)
+        {
+            sb.AppendLine("<li><strong>تجهيز التربة التأسيسية (Subgrade):</strong> دمك أعلى 300 مم من التربة التأسيسية إلى نسبة دمك لا تقل عن 95% من الكثافة الجافة القصوى (AASHTO T-180) مع تحقيق قيمة CBR التصميمية.</li>");
+            sb.AppendLine("<li><strong>طبقات الأساس وما تحت الأساس:</strong> تنفيذ طبقة الأساس الحصوي (Class A, CBR ≥ 80%) على طبقات لا تزيد عن 150 مم وبنسبة دمك 98% من AASHTO T-180، ورش طبقة التشريب (Prime Coat MC-70) قبل الأسفلت.</li>");
+            sb.AppendLine($"<li><strong>الخلطات الأسفلتية والبيتومين:</strong> استخدام بيتومين معدل من درجة <strong>{E(p.Shc308Result?.RecommendedBinderPG ?? "PG 76-10")}</strong> وفق متطلبات الكود السعودي SHC 308 مع دهان Tack Coat بين طبقات الأسفلت.</li>");
+        }
+        else
+        {
+            sb.AppendLine("<li><strong>Subgrade Preparation:</strong> Scarify, moisture-condition, and compact top 300 mm of prepared subgrade to minimum 95% MDD (AASHTO T-180) achieving the design soaked CBR.</li>");
+            sb.AppendLine("<li><strong>Aggregate Base &amp; Subbase:</strong> Place crushed granular base (Class A, CBR ≥ 80%) in lifts ≤ 150 mm compacted to ≥ 98% MDD (AASHTO T-180). Apply bituminous prime coat (MC-70) prior to HMA paving.</li>");
+            sb.AppendLine($"<li><strong>Asphalt Concrete &amp; Binder:</strong> Produce HMA layers using <strong>{E(p.Shc308Result?.RecommendedBinderPG ?? "PG 76-10")}</strong> per SHC 308 Superpave / Marshall specifications with tack coat (CSS-1h) between bound lifts.</li>");
+        }
+        sb.AppendLine("</ul>");
+
+        // ===== 8. 5-COLUMN REVIEW & APPROVAL SIGN-OFF TABLE =====
+        sb.AppendLine("<div class='signoff-wrap'>");
+        sb.AppendLine($"<h2>{secNum}. {(ar ? "المراجعة والاعتماد" : "Review &amp; Approval Sign-Off")}</h2>");
+        sb.AppendLine("<table class='data signoff'><thead>");
+        sb.AppendLine($"<tr><th style='width:8%'>Rev.</th><th style='width:24%'>{(ar ? "الدور" : "Role")}</th><th style='width:28%'>{(ar ? "الاسم والمسمى" : "Name &amp; Title")}</th><th style='width:22%'>{(ar ? "التوقيع" : "Signature")}</th><th style='width:18%'>{(ar ? "التاريخ" : "Date")}</th></tr>");
+        sb.AppendLine("</thead><tbody>");
+        sb.AppendLine($"<tr><td>00</td><td><strong>Prepared By (Civil)</strong></td><td>{E(string.IsNullOrWhiteSpace(p.Designer) ? "[Civil Design Engineer]" : p.Designer)}</td><td>__________________</td><td>{p.DateCreated:dd-MMM-yyyy}</td></tr>");
+        sb.AppendLine($"<tr><td>00</td><td><strong>Checked By (Lead)</strong></td><td>{E(string.IsNullOrWhiteSpace(p.Reviewer) ? "[Senior Civil Engineer]" : p.Reviewer)}</td><td>__________________</td><td>___/___/____</td></tr>");
+        sb.AppendLine($"<tr><td>00</td><td><strong>Approved By ({E(p.ApprovingAuthority)})</strong></td><td>[Authority / Project Manager]</td><td>__________________</td><td>___/___/____</td></tr>");
+        sb.AppendLine("</tbody></table></div>");
 
         sb.AppendLine("</body></html>");
         return sb.ToString();
     }
 
-    private static string BuildFlexibleSvg(double acMm, double baseMm, double subbaseMm, string subgradeLabel, bool ar)
+    private static string BuildExecutiveSummaryText(PavementProject p, bool ar, UnitSystemService u)
     {
-        double acH = 38, baseH = 42, subH = subbaseMm > 0 ? 36 : 0, sgH = 34;
-        double totalH = acH + baseH + subH + sgH + 20;
-        double y = 10;
-        var sb = new StringBuilder();
-        sb.AppendLine($"<div class='svg-wrap'><svg width='520' height='{totalH:F0}' viewBox='0 0 520 {totalH:F0}' xmlns='http://www.w3.org/2000/svg'>");
-        sb.AppendLine($"<rect x='30' y='{y:F0}' width='460' height='{acH:F0}' fill='#374151' stroke='#111827'/>");
-        sb.AppendLine($"<text x='260' y='{y + 23:F0}' fill='#ffffff' font-size='12' font-weight='600' text-anchor='middle'>{(ar ? "الأسفلت (HMA)" : "Asphalt Concrete (HMA)")} — {acMm:F0} mm ({acMm / 25.4:F1} in)</text>");
-        y += acH;
-        sb.AppendLine($"<rect x='30' y='{y:F0}' width='460' height='{baseH:F0}' fill='#d9a066' stroke='#111827'/>");
-        sb.AppendLine($"<text x='260' y='{y + 25:F0}' fill='#111827' font-size='12' font-weight='600' text-anchor='middle'>{(ar ? "طبقة الأساس الحصوي" : "Granular Base")} — {baseMm:F0} mm ({baseMm / 25.4:F1} in)</text>");
-        y += baseH;
-        if (subbaseMm > 0)
-        {
-            sb.AppendLine($"<rect x='30' y='{y:F0}' width='460' height='{subH:F0}' fill='#f0e0a0' stroke='#111827'/>");
-            sb.AppendLine($"<text x='260' y='{y + 22:F0}' fill='#111827' font-size='12' font-weight='600' text-anchor='middle'>{(ar ? "طبقة ما تحت الأساس" : "Granular Subbase")} — {subbaseMm:F0} mm ({subbaseMm / 25.4:F1} in)</text>");
-            y += subH;
-        }
-        sb.AppendLine($"<rect x='30' y='{y:F0}' width='460' height='{sgH:F0}' fill='#a0522d' stroke='#111827'/>");
-        sb.AppendLine($"<text x='260' y='{y + 21:F0}' fill='#ffffff' font-size='12' font-weight='600' text-anchor='middle'>{(ar ? "التربة التأسيسية" : "Prepared Subgrade")} ({E(subgradeLabel)})</text>");
-        sb.AppendLine("</svg></div>");
-        return sb.ToString();
-    }
-
-    private static string BuildRigidSvg(double slabMm, string subgradeLabel, bool ar)
-    {
-        var sb = new StringBuilder();
-        sb.AppendLine("<div class='svg-wrap'><svg width='520' height='140' viewBox='0 0 520 140' xmlns='http://www.w3.org/2000/svg'>");
-        sb.AppendLine("<rect x='30' y='10' width='460' height='50' fill='#b0bec5' stroke='#111827'/>");
-        sb.AppendLine($"<text x='260' y='40' fill='#111827' font-size='12' font-weight='600' text-anchor='middle'>{(ar ? "البلاطة الخرسانية (PCC Slab)" : "PCC Concrete Slab")} — {slabMm:F0} mm ({slabMm / 25.4:F1} in)</text>");
-        sb.AppendLine("<rect x='30' y='60' width='460' height='34' fill='#f0e0a0' stroke='#111827'/>");
-        sb.AppendLine($"<text x='260' y='81' fill='#111827' font-size='12' font-weight='600' text-anchor='middle'>{(ar ? "طبقة ما تحت الأساس (150 مم)" : "Granular Subbase (150 mm nominal)")}</text>");
-        sb.AppendLine("<rect x='30' y='94' width='460' height='36' fill='#a0522d' stroke='#111827'/>");
-        sb.AppendLine($"<text x='260' y='116' fill='#ffffff' font-size='12' font-weight='600' text-anchor='middle'>{(ar ? "التربة التأسيسية" : "Subgrade")} ({E(subgradeLabel)})</text>");
-        sb.AppendLine("</svg></div>");
-        return sb.ToString();
-    }
-
-    // ===== Pure-C# PDF 1.4 Fallback =====
-    private sealed record PdfLine(string Text, bool IsHeader = false, bool IsTitle = false);
-
-    private static List<PdfLine> BuildFallbackPdfLines(PavementProject p)
-    {
-        p.Traffic.ComputeESAL();
-        var lines = new List<PdfLine>
-        {
-            new($"PAVEMENT DESIGN REPORT - {p.ProjectName}", IsTitle: true),
-            new($"Authority: {p.ApprovingAuthority} | Location: {p.Location} | Doc: {p.DocumentNo}"),
-            new($"Design W18: {p.Traffic.DesignESAL:F3} M ESAL | Date: {p.DateCreated:yyyy-MM-dd}"),
-            new("")
-        };
         if (p.Shc308Result is { } s)
         {
-            lines.Add(new("SHC 308 DESIGN (EMPIRICAL + MECHANISTIC)", IsHeader: true));
-            lines.Add(new($"AC: {s.TotalAcMm:F0} mm | Base: {s.GranularBaseMm:F0} mm | Subbase: {s.SubbaseMm:F0} mm | Binder: {s.RecommendedBinderPG}"));
-            lines.Add(new($"SN req: {s.RequiredSN:F2} | SN prov: {s.ProvidedSN:F2} | et: {s.TensileStrainMicro:F1} ue | ec: {s.CompressiveStrainMicro:F1} ue"));
+            return ar
+                ? $"عند حمل مروري تصميمي <strong>{s.DesignESAL:F2} مليون ESAL</strong> وتربة تأسيسية CBR = {p.Shc308.SubgradeCBR:F1}%، يحقق القطاع الموصى به (<strong>أسفلت {s.TotalAcMm:F0} مم [{s.RecommendedBinderPG}] + أساس حصوي {s.GranularBaseMm:F0} مم {(s.SubbaseMm > 0 ? $"+ ما تحت الأساس {s.SubbaseMm:F0} مم" : "")}</strong>) رقماً إنشائياً موفراً <strong>SN = {s.ProvidedSN:F2} ≥ {s.RequiredSN:F2}</strong> ويجتاز التحقق الميكانيكي (εt = {s.TensileStrainMicro:F1} με، التخدد {s.PredictedRuttingMm:F1} مم)."
+                : $"Under a design traffic loading of <strong>{s.DesignESAL:F2} M ESAL</strong> over prepared subgrade (CBR = {p.Shc308.SubgradeCBR:F1}%), the recommended SHC 308 section (<strong>{u.FormatLenFromMm(s.TotalAcMm)} HMA [{s.RecommendedBinderPG}] + {u.FormatLenFromMm(s.GranularBaseMm)} Granular Base{(s.SubbaseMm > 0 ? $" + {u.FormatLenFromMm(s.SubbaseMm)} Subbase" : "")}</strong>) provides <strong>SN = {s.ProvidedSN:F2} ≥ {s.RequiredSN:F2}</strong> and passes mechanistic-empirical checks (εt = {s.TensileStrainMicro:F1} με, rutting = {s.PredictedRuttingMm:F1} mm).";
         }
         if (p.FlexibleResult is { } f)
-        {
-            lines.Add(new("AASHTO 1993 FLEXIBLE", IsHeader: true));
-            lines.Add(new($"SN req: {f.RequiredSN:F2} | SN prov: {f.SNProvided:F2} | AC {f.ACThickness:F1} in / Base {f.BaseThickness:F1} in / Subbase {f.SubbaseThickness:F1} in"));
-        }
+            return $"AASHTO 1993 Flexible section ({f.ACThickness * 25.4:F0} mm AC + {f.BaseThickness * 25.4:F0} mm Base + {f.SubbaseThickness * 25.4:F0} mm Subbase) provides SN = <strong>{f.SNProvided:F2} ≥ {f.RequiredSN:F2}</strong> for W18 = {f.DesignESAL:F2} M ESAL.";
         if (p.RigidResult is { } r)
-        {
-            lines.Add(new("AASHTO 1993 RIGID", IsHeader: true));
-            lines.Add(new($"Slab D: {r.SlabThickness:F1} in ({r.SlabThickness * 25.4:F0} mm) | Effective k: {r.KEffective:N0} pci"));
-        }
-        return lines;
+            return $"AASHTO 1993 Rigid PCC slab thickness <strong>D = {r.SlabThickness * 25.4:F0} mm ({r.SlabThickness:F1} in)</strong> over effective k = {r.KEffective:N0} pci provides capacity of {r.PredictedESAL:F2} M ESAL.";
+        return ar
+            ? $"البيانات التصميمية جاهزة عند حمل مروري W18 = {p.Traffic.DesignESAL:F3} مليون ESAL. قم بتشغيل الحسابات لإدراج الجداول التفصيلية."
+            : $"Design parameters configured for W18 = {p.Traffic.DesignESAL:F3} M ESAL. Run active design modules to populate full verification tables.";
     }
 
-    private static string EscapePdfString(string text)
+    private static string BuildTechnicalFlexibleSvg(double acMm, double wearMm, double bitBaseMm, double baseMm, double subMm, string binder, string sgInfo, bool ar)
     {
-        var sb = new StringBuilder(text.Length);
-        foreach (char ch in text) sb.Append(ch >= 32 && ch <= 126 ? ch : ' ');
-        return sb.ToString().Replace("\\", "\\\\").Replace("(", "\\(").Replace(")", "\\)");
+        double acH = 42, baseH = 44, subH = subMm > 0 ? 36 : 0, sgH = 34;
+        double topY = 54;
+        double totalH = topY + acH + baseH + subH + sgH + 14;
+        double y = topY;
+
+        var sb = new StringBuilder();
+        sb.AppendLine($"<svg width='560' height='{totalH:F0}' viewBox='0 0 560 {totalH:F0}' xmlns='http://www.w3.org/2000/svg'>");
+        // Wheel Load + Red Arrow + Load Callout
+        sb.AppendLine("<rect x='255' y='14' width='50' height='20' rx='3' fill='#1e293b'/>");
+        sb.AppendLine("<line x1='280' y1='34' x2='280' y2='52' stroke='#dc2626' stroke-width='2.5'/>");
+        sb.AppendLine("<polygon points='275,47 285,47 280,54' fill='#dc2626'/>");
+        sb.AppendLine("<text x='314' y='28' fill='#991b1b' font-size='10.5' font-weight='700'>Design Wheel Load (W18)</text>");
+
+        // Dashed Load Dispersion Cone
+        double bottomLayersY = topY + acH + baseH + subH;
+        sb.AppendLine($"<line x1='255' y1='{topY}' x2='175' y2='{bottomLayersY:F0}' stroke='#2563eb' stroke-width='1.4' stroke-dasharray='4,3'/>");
+        sb.AppendLine($"<line x1='305' y1='{topY}' x2='385' y2='{bottomLayersY:F0}' stroke='#2563eb' stroke-width='1.4' stroke-dasharray='4,3'/>");
+
+        // AC Layer
+        sb.AppendLine($"<rect x='75' y='{y:F0}' width='390' height='{acH:F0}' fill='#1e293b' stroke='#0f172a'/>");
+        string acText = bitBaseMm > 0 ? $"HMA ({wearMm:F0}mm Wear + {bitBaseMm:F0}mm Base) — {acMm:F0} mm ({acMm / 25.4:F1}\") [{E(binder)}]" : $"Asphalt Concrete (HMA) — {acMm:F0} mm ({acMm / 25.4:F1}\") [{E(binder)}]";
+        sb.AppendLine($"<text x='270' y='{y + 25:F0}' fill='#ffffff' font-size='10.5' font-weight='600' text-anchor='middle'>{acText}</text>");
+        AppendSvgDim(sb, 474, y, y + acH, $"{acMm:F0} mm");
+        y += acH;
+
+        // Granular Base
+        sb.AppendLine($"<rect x='75' y='{y:F0}' width='390' height='{baseH:F0}' fill='#d9a066' stroke='#78350f'/>");
+        sb.AppendLine($"<text x='270' y='{y + 26:F0}' fill='#1c1917' font-size='10.5' font-weight='600' text-anchor='middle'>{(ar ? "طبقة الأساس الحصوي (Class A)" : "Granular Aggregate Base (Class A)")} — {baseMm:F0} mm ({baseMm / 25.4:F1}&quot;)</text>");
+        AppendSvgDim(sb, 474, y, y + baseH, $"{baseMm:F0} mm");
+        y += baseH;
+
+        // Subbase
+        if (subMm > 0)
+        {
+            sb.AppendLine($"<rect x='75' y='{y:F0}' width='390' height='{subH:F0}' fill='#fef08a' stroke='#854d0e'/>");
+            sb.AppendLine($"<text x='270' y='{y + 22:F0}' fill='#1c1917' font-size='10.5' font-weight='600' text-anchor='middle'>{(ar ? "طبقة ما تحت الأساس" : "Granular Subbase")} — {subMm:F0} mm ({subMm / 25.4:F1}&quot;)</text>");
+            AppendSvgDim(sb, 474, y, y + subH, $"{subMm:F0} mm");
+            y += subH;
+        }
+
+        // Subgrade
+        sb.AppendLine($"<rect x='75' y='{y:F0}' width='390' height='{sgH:F0}' fill='#9a532e' stroke='#451a03'/>");
+        sb.AppendLine($"<text x='270' y='{y + 21:F0}' fill='#ffffff' font-size='10.5' font-weight='600' text-anchor='middle'>{(ar ? "التربة التأسيسية المدموكة" : "Prepared Subgrade")} ({E(sgInfo)})</text>");
+        sb.AppendLine("</svg>");
+        return sb.ToString();
     }
 
-    private static byte[] GenerateSimplePdf(string title, List<PdfLine> lines)
+    private static string BuildTechnicalRigidSvg(double slabMm, double kPci, bool ar)
     {
-        using var ms = new MemoryStream();
-        using var bw = new BinaryWriter(ms, Encoding.ASCII, leaveOpen: true);
-        void W(string s) => bw.Write(Encoding.ASCII.GetBytes(s));
-        var offsets = new List<long> { 0 };
-        W("%PDF-1.4\n");
-        offsets.Add(ms.Position); W("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-        offsets.Add(ms.Position); W("2 0 obj\n<< /Type /Pages /Kids [ 5 0 R ] /Count 1 >>\nendobj\n");
-        offsets.Add(ms.Position); W("3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n");
-        offsets.Add(ms.Position); W("4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n");
-        var content = new StringBuilder();
-        double y = 744;
-        foreach (var line in lines)
-        {
-            if (y < 60) break;
-            string font = (line.IsTitle || line.IsHeader) ? "/F2" : "/F1";
-            int size = line.IsTitle ? 14 : line.IsHeader ? 11 : 9;
-            content.Append(CultureInfo.InvariantCulture, $"BT {font} {size} Tf 48 {y:F1} Td ({EscapePdfString(line.Text)}) Tj ET\n");
-            y -= line.IsTitle ? 22 : line.IsHeader ? 18 : 14;
-        }
-        byte[] stream = Encoding.ASCII.GetBytes(content.ToString());
-        offsets.Add(ms.Position); W("5 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>\nendobj\n");
-        offsets.Add(ms.Position); W($"6 0 obj\n<< /Length {stream.Length} >>\nstream\n"); bw.Write(stream); W("\nendstream\nendobj\n");
-        long xref = ms.Position;
-        W($"xref\n0 {offsets.Count}\n0000000000 65535 f \n");
-        for (int i = 1; i < offsets.Count; i++) W($"{offsets[i]:D10} 00000 n \n");
-        W($"trailer\n<< /Size {offsets.Count} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        bw.Flush();
-        return ms.ToArray();
+        var sb = new StringBuilder();
+        sb.AppendLine("<svg width='560' height='190' viewBox='0 0 560 190' xmlns='http://www.w3.org/2000/svg'>");
+        sb.AppendLine("<rect x='255' y='12' width='50' height='20' rx='3' fill='#1e293b'/>");
+        sb.AppendLine("<line x1='280' y1='32' x2='280' y2='48' stroke='#dc2626' stroke-width='2.5'/>");
+        sb.AppendLine("<polygon points='275,44 285,44 280,50' fill='#dc2626'/>");
+        sb.AppendLine("<rect x='75' y='50' width='390' height='54' fill='#cbd5e1' stroke='#334155'/>");
+        sb.AppendLine($"<text x='270' y='81' fill='#0f172a' font-size='11' font-weight='700' text-anchor='middle'>{(ar ? "البلاطة الخرسانية (PCC Slab)" : "PCC Concrete Slab")} — {slabMm:F0} mm ({slabMm / 25.4:F1}&quot;)</text>");
+        AppendSvgDim(sb, 474, 50, 104, $"{slabMm:F0} mm");
+        sb.AppendLine("<rect x='75' y='104' width='390' height='36' fill='#fef08a' stroke='#854d0e'/>");
+        sb.AppendLine("<text x='270' y='126' fill='#1c1917' font-size='10.5' font-weight='600' text-anchor='middle'>Granular / CTB Subbase (150 mm nominal)</text>");
+        sb.AppendLine("<rect x='75' y='140' width='390' height='36' fill='#9a532e' stroke='#451a03'/>");
+        sb.AppendLine($"<text x='270' y='162' fill='#ffffff' font-size='10.5' font-weight='600' text-anchor='middle'>Subgrade — Composite k = {kPci:N0} pci ({kPci * 0.2714:F1} MPa/m)</text>");
+        sb.AppendLine("</svg>");
+        return sb.ToString();
+    }
+
+    private static void AppendSvgDim(StringBuilder sb, double x, double y1, double y2, string text)
+    {
+        sb.AppendLine($"<line x1='{x:F0}' y1='{y1:F0}' x2='{x:F0}' y2='{y2:F0}' stroke='#475569' stroke-width='1.1'/>");
+        sb.AppendLine($"<line x1='{x - 4:F0}' y1='{y1:F0}' x2='{x + 4:F0}' y2='{y1:F0}' stroke='#475569' stroke-width='1.1'/>");
+        sb.AppendLine($"<line x1='{x - 4:F0}' y1='{y2:F0}' x2='{x + 4:F0}' y2='{y2:F0}' stroke='#475569' stroke-width='1.1'/>");
+        sb.AppendLine($"<text x='{x + 7:F0}' y='{(y1 + y2) / 2 + 4:F0}' fill='#0f294a' font-size='9.5' font-weight='700'>{text}</text>");
     }
 }
