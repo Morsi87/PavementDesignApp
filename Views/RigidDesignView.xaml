@@ -1,0 +1,143 @@
+<UserControl x:Class="PavementDesignApp.Views.RigidDesignView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8,0,16,0">
+        <StackPanel>
+            <TextBlock Text="RIGID PAVEMENT INPUTS" Style="{StaticResource MaterialDesignHeadline6TextBlock}" Margin="0,0,0,16" />
+
+            <!-- Concrete Properties -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="CONCRETE PROPERTIES" Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" md:HintAssist.Hint="Modulus of Rupture Sc' (psi)" Margin="0,0,8,0"
+                                  Text="{Binding ModulusRupture, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}"
+                                  Style="{StaticResource MaterialDesignFloatingHintTextBox}" />
+                        <TextBox Grid.Column="1" md:HintAssist.Hint="Concrete Modulus Ec (psi)" Margin="8,0,0,0"
+                                  Text="{Binding ConcreteModulus, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}"
+                                  Style="{StaticResource MaterialDesignFloatingHintTextBox}" />
+                    </Grid>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" md:HintAssist.Hint="Poisson's Ratio" Margin="0,0,8,0"
+                                  Text="{Binding PoissonRatio, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}"
+                                  Style="{StaticResource MaterialDesignFloatingHintTextBox}" />
+                        <TextBox Grid.Column="1" md:HintAssist.Hint="Load Safety Factor Jsf" Margin="8,0,0,0"
+                                  Text="{Binding LoadSafetyFactor, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}"
+                                  Style="{StaticResource MaterialDesignFloatingHintTextBox}" />
+                    </Grid>
+                </StackPanel>
+            </md:Card>
+
+            <!-- Foundation / Subgrade Support -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="FOUNDATION SUPPORT" Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" md:HintAssist.Hint="Composite k (pci) — preferred" Margin="0,0,8,0"
+                                  Text="{Binding CompositeK, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}"
+                                  Style="{StaticResource MaterialDesignFloatingHintTextBox}" />
+                        <TextBox Grid.Column="1" md:HintAssist.Hint="Subgrade k (pci)" Margin="8,0,0,0"
+                                  Text="{Binding SubgradeK, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}"
+                                  Style="{StaticResource MaterialDesignFloatingHintTextBox}" />
+                    </Grid>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" md:HintAssist.Hint="Subbase k (pci)" Margin="0,0,8,0"
+                                  Text="{Binding SubbaseK, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}"
+                                  Style="{StaticResource MaterialDesignFloatingHintTextBox}" />
+                        <TextBox Grid.Column="1" md:HintAssist.Hint="Drainage Coefficient Cd" Margin="8,0,0,0"
+                                  Text="{Binding DrainageCoeff, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}"
+                                  Style="{StaticResource MaterialDesignFloatingHintTextBox}" />
+                    </Grid>
+                    <TextBlock Text="Enter Composite k directly (from plate load test or AASHTO Fig. 3.3/3.4) or provide subgrade+subbase k values."
+                               FontSize="11" Margin="0,8,0,0" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                </StackPanel>
+            </md:Card>
+
+            <!-- Joint/Load Transfer -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="JOINT / LOAD TRANSFER" Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" md:HintAssist.Hint="Load Transfer Coefficient J" Margin="0,0,8,0"
+                                  Text="{Binding LoadTransferCoeff, StringFormat=N1, UpdateSourceTrigger=PropertyChanged}"
+                                  Style="{StaticResource MaterialDesignFloatingHintTextBox}" />
+                    </Grid>
+                    <TextBlock Text="J values: 3.2 (doweled), 3.8–4.4 (undoweled, tied PCC shoulder), 2.5–3.0 (undoweled, no shoulder)."
+                               FontSize="11" Margin="0,8,0,0" Foreground="{DynamicResource MaterialDesignBodyLight}" TextWrapping="Wrap" />
+                </StackPanel>
+            </md:Card>
+
+            <!-- Reliability & Serviceability -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="RELIABILITY &amp; SERVICEABILITY" Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" md:HintAssist.Hint="Reliability (%)" Margin="0,0,8,0"
+                                  Text="{Binding Reliability, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}"
+                                  Style="{StaticResource MaterialDesignFloatingHintTextBox}" />
+                        <TextBox Grid.Column="1" md:HintAssist.Hint="Standard Deviation So" Margin="8,0,0,0"
+                                  Text="{Binding StandardDeviation, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}"
+                                  Style="{StaticResource MaterialDesignFloatingHintTextBox}" />
+                    </Grid>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" md:HintAssist.Hint="Initial Serviceability p₀" Margin="0,0,8,0"
+                                  Text="{Binding InitialServiceability, StringFormat=N1, UpdateSourceTrigger=PropertyChanged}"
+                                  Style="{StaticResource MaterialDesignFloatingHintTextBox}" />
+                        <TextBox Grid.Column="1" md:HintAssist.Hint="Terminal Serviceability pₜ" Margin="8,0,0,0"
+                                  Text="{Binding TerminalServiceability, StringFormat=N1, UpdateSourceTrigger=PropertyChanged}"
+                                  Style="{StaticResource MaterialDesignFloatingHintTextBox}" />
+                    </Grid>
+                </StackPanel>
+            </md:Card>
+
+            <!-- Typical values reference -->
+            <Expander Header="Typical AASHTO Values" Margin="0,8,0,0" IsExpanded="False">
+                <StackPanel Margin="8">
+                    <TextBlock Text="Modulus of rupture Sc' (psi):" FontWeight="Medium" Margin="0,0,0,4" />
+                    <TextBlock Text="• 3rd-point loading: 550 – 750 psi (typical 650)" FontSize="12" />
+                    <TextBlock Text="• Center-point loading: 650 – 900 psi" FontSize="12" />
+                    <TextBlock Text="Concrete modulus Ec (psi): 3,000,000 – 5,000,000 (typical 4,000,000)" FontSize="12" Margin="0,8,0,0" />
+                    <TextBlock Text="Subgrade reaction k (pci):" FontWeight="Medium" Margin="0,8,0,4" />
+                    <TextBlock Text="• Fine-grained soils: 50 – 150" FontSize="12" />
+                    <TextBlock Text="• Granular subbase: 200 – 500" FontSize="12" />
+                    <TextBlock Text="• Cement-treated subbase: 500 – 1000+" FontSize="12" />
+                    <TextBlock Text="Load Transfer Coefficient J:" FontWeight="Medium" Margin="0,8,0,4" />
+                    <TextBlock Text="• Doweled joints: 2.5 – 3.2 (typical 3.2)" FontSize="12" />
+                    <TextBlock Text="• Undoweled, with tied shoulder: 3.8 – 4.4" FontSize="12" />
+                    <TextBlock Text="• Undoweled, no shoulder: 4.4 – 5.0" FontSize="12" />
+                    <TextBlock Text="Drainage coefficient Cd: 0.80 (poor) – 1.25 (excellent), typical 1.0" FontSize="12" Margin="0,8,0,0" />
+                    <TextBlock Text="Standard deviation So: 0.30 – 0.45 (typical 0.35)" FontSize="12" Margin="0,8,0,0" />
+                </StackPanel>
+            </Expander>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

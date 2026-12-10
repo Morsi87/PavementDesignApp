@@ -1,0 +1,99 @@
+<UserControl x:Class="PavementDesignApp.Views.FlexibleDesignView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8,0,16,0">
+        <StackPanel>
+            <TextBlock Text="FLEXIBLE PAVEMENT INPUTS" Style="{StaticResource MaterialDesignHeadline6TextBlock}" Margin="0,0,0,16" />
+
+            <!-- Subgrade -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="SUBGRADE" Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" md:HintAssist.Hint="CBR (%)" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Text="{Binding SubgradeCBR, StringFormat=N1, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" md:HintAssist.Hint="Resilient Modulus Mr (psi)" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Text="{Binding ResilientModulus, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                    <TextBlock Text="Mr = 1500 × CBR for CBR ≤ 10. Enter measured Mr if available."
+                               FontSize="11" Margin="0,8,0,0" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                </StackPanel>
+            </md:Card>
+
+            <!-- Reliability & Serviceability -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="RELIABILITY &amp; SERVICEABILITY" Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" md:HintAssist.Hint="Reliability (%)" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Text="{Binding Reliability, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" md:HintAssist.Hint="Standard Deviation So" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Text="{Binding StandardDeviation, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" md:HintAssist.Hint="Initial Serviceability p₀" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Text="{Binding InitialServiceability, StringFormat=N1, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" md:HintAssist.Hint="Terminal Serviceability pₜ" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Text="{Binding TerminalServiceability, StringFormat=N1, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                </StackPanel>
+            </md:Card>
+
+            <!-- Layer Coefficients & Drainage -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="LAYER COEFFICIENTS &amp; DRAINAGE" Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" md:HintAssist.Hint="a₁ — AC Layer Coefficient" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Text="{Binding ACoeff, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" md:HintAssist.Hint="m₂ — Base Drainage" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Text="{Binding BaseDrainage, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" md:HintAssist.Hint="a₂ — Base Layer Coefficient" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Text="{Binding BaseCoeff, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" md:HintAssist.Hint="m₃ — Subbase Drainage" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Text="{Binding SubbaseDrainage, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" md:HintAssist.Hint="a₃ — Subbase Layer Coefficient" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Text="{Binding SubbaseCoeff, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                </StackPanel>
+            </md:Card>
+
+            <!-- Typical values reference -->
+            <Expander Header="Typical AASHTO Values" Margin="0,8,0,0" IsExpanded="False">
+                <StackPanel Margin="8">
+                    <TextBlock Text="Layer coefficients (a):" FontWeight="Medium" Margin="0,0,0,4" />
+                    <TextBlock Text="• AC (hot-mix): 0.40 – 0.44 (typical 0.44)" FontSize="12" />
+                    <TextBlock Text="• Granular base: 0.10 – 0.14 (typical 0.14)" FontSize="12" />
+                    <TextBlock Text="• Granular subbase: 0.08 – 0.11 (typical 0.11)" FontSize="12" />
+                    <TextBlock Text="Drainage coefficients (m):" FontWeight="Medium" Margin="0,8,0,4" />
+                    <TextBlock Text="• Excellent drainage (draining &lt; 1 hr): 1.40 – 1.35" FontSize="12" />
+                    <TextBlock Text="• Good drainage (1–24 hr): 1.20 – 1.15" FontSize="12" />
+                    <TextBlock Text="• Fair drainage (1 day–1 week): 1.00 – 0.90" FontSize="12" />
+                    <TextBlock Text="• Poor drainage (> 1 week): 0.80 – 0.70" FontSize="12" />
+                    <TextBlock Text="Standard deviation So: 0.35 – 0.50 (typical 0.45)" FontSize="12" Margin="0,8,0,0" />
+                    <TextBlock Text="Initial serviceability: 4.2 (flexible), 4.5 (rigid)" FontSize="12" />
+                    <TextBlock Text="Terminal serviceability: 2.5 (major highways), 2.0–2.5 (local)" FontSize="12" />
+                </StackPanel>
+            </Expander>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
