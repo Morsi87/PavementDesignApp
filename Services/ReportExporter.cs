@@ -119,7 +119,8 @@ public static class ReportExporter
         sb.AppendLine($"<tr><th>{(ar ? "إعداد المهندس" : "Designed By")}</th><td>{E(string.IsNullOrWhiteSpace(p.Designer) ? "—" : p.Designer)}</td></tr>");
         sb.AppendLine($"<tr><th>{(ar ? "مراجعة" : "Reviewed By")}</th><td>{E(string.IsNullOrWhiteSpace(p.Reviewer) ? "—" : p.Reviewer)}</td></tr>");
         sb.AppendLine($"<tr><th>{(ar ? "التاريخ" : "Date")}</th><td>{p.DateCreated:yyyy-MM-dd}</td></tr>");
-        sb.AppendLine($"<tr><th>{(ar ? "الأكواد والمراجع المعتمدة" : "Design Codes & Standards")}</th><td>SHC 308 (Saudi Highway Code — Pavement Design) · AASHTO 1993 Guide · PCA (1984) · Asphalt Institute MS-1 / MEPDG</td></tr>");
+        sb.AppendLine($"<tr><th>{(ar ? "نظام الوحدات" : "Unit System")}</th><td>{E(UnitSystemService.Instance.SystemDisplayName)} ({(ar ? "مع عرض مزدوج متري/إمبراطوري" : "with Dual SI/US Reference")})</td></tr>");
+        sb.AppendLine($"<tr><th>{(ar ? "الأكواد والمراجع المعتمدة" : "Design Codes & Standards")}</th><td>SHC 308 (Saudi Highway Code — Pavement Design) · AASHTO 1993 Guide · PCA (1984) · ACI 330 · NAUE · Asphalt Institute MS-1 / MEPDG</td></tr>");
         sb.AppendLine("</table>");
         sb.AppendLine("</div>");
 

@@ -18,6 +18,7 @@ namespace PavementDesignApp.Views
             DataContextChanged += OnDataContextChanged;
             Loaded += (_, _) => Redraw();
             LocalizationService.Instance.PropertyChanged += (_, _) => Redraw();
+            UnitSystemService.Instance.PropertyChanged += (_, _) => Redraw();
         }
 
         private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -122,12 +123,12 @@ namespace PavementDesignApp.Views
 
             double x = 55, w = 265, y = 96;
 
-            // AC Layer
+            var u = UnitSystemService.Instance;
             double acH = 52;
             DrawBox(x, y, w, acH, Color.FromRgb(30, 41, 59), Color.FromRgb(15, 23, 42));
             DrawText(x + 12, y + 10, ar ? $"الأسفلت (HMA — {binder})" : $"Asphalt Concrete ({binder})", 11.5, Colors.White, true);
-            DrawText(x + 12, y + 28, $"a₁ = 0.44  |  D₁ = {acMm:F0} mm ({acMm / 25.4:F1} in)", 10, Color.FromRgb(203, 213, 225));
-            DrawDimension(x + w + 10, y, y + acH, $"{acMm:F0} mm");
+            DrawText(x + 12, y + 28, $"a₁ = 0.44  |  D₁ = {u.FormatLenFromMm(acMm)}", 10, Color.FromRgb(203, 213, 225));
+            DrawDimension(x + w + 10, y, y + acH, u.FormatLenShortFromMm(acMm));
             y += acH;
 
             // Granular Base
@@ -135,8 +136,8 @@ namespace PavementDesignApp.Views
             DrawBox(x, y, w, bH, Color.FromRgb(217, 155, 90), Color.FromRgb(120, 53, 15));
             DrawAggregateDots(x, y, w, bH, 16, Color.FromRgb(146, 64, 14));
             DrawText(x + 12, y + 16, ar ? "طبقة الأساس الحصوي (Class A)" : "Granular Base Course", 11.5, Color.FromRgb(30, 27, 24), true);
-            DrawText(x + 12, y + 36, $"a₂·m₂ = 0.14  |  D₂ = {baseMm:F0} mm ({baseMm / 25.4:F1} in)", 10, Color.FromRgb(68, 44, 18));
-            DrawDimension(x + w + 10, y, y + bH, $"{baseMm:F0} mm");
+            DrawText(x + 12, y + 36, $"a₂·m₂ = 0.14  |  D₂ = {u.FormatLenFromMm(baseMm)}", 10, Color.FromRgb(68, 44, 18));
+            DrawDimension(x + w + 10, y, y + bH, u.FormatLenShortFromMm(baseMm));
             y += bH;
 
             // Subbase
@@ -145,8 +146,8 @@ namespace PavementDesignApp.Views
                 double sH = 56;
                 DrawBox(x, y, w, sH, Color.FromRgb(243, 226, 169), Color.FromRgb(133, 77, 14));
                 DrawText(x + 12, y + 12, ar ? "طبقة ما تحت الأساس (Subbase)" : "Granular Subbase", 11.5, Color.FromRgb(30, 27, 24), true);
-                DrawText(x + 12, y + 30, $"a₃·m₃ = 0.11  |  D₃ = {subMm:F0} mm ({subMm / 25.4:F1} in)", 10, Color.FromRgb(87, 63, 22));
-                DrawDimension(x + w + 10, y, y + sH, $"{subMm:F0} mm");
+                DrawText(x + 12, y + 30, $"a₃·m₃ = 0.11  |  D₃ = {u.FormatLenFromMm(subMm)}", 10, Color.FromRgb(87, 63, 22));
+                DrawDimension(x + w + 10, y, y + sH, u.FormatLenShortFromMm(subMm));
                 y += sH;
             }
 
@@ -186,13 +187,14 @@ namespace PavementDesignApp.Views
             DrawBox(x + 132, y + slabH / 2 - 4, 64, 8, Color.FromRgb(37, 99, 235), Color.FromRgb(30, 58, 138));
             DrawText(x + 108, y + slabH / 2 + 10, ar ? "قضيب نقل الحمل (Dowel)" : "Dowel Bar @ mid-depth", 9.5, Color.FromRgb(30, 58, 138), true);
 
+            var u = UnitSystemService.Instance;
             DrawText(x + 10, y + 10, ar ? "البلاطة الخرسانية" : "PCC Slab", 11.5, Color.FromRgb(15, 23, 42), true);
-            DrawText(x + 10, y + 28, $"D = {dMm:F0} mm ({dIn:F1}\")", 10.5, Color.FromRgb(30, 58, 138), true);
-            DrawDimension(x + 336, y, y + slabH, $"{dMm:F0} mm");
+            DrawText(x + 10, y + 28, $"D = {u.FormatLenFromMm(dMm)}", 10.5, Color.FromRgb(30, 58, 138), true);
+            DrawDimension(x + 336, y, y + slabH, u.FormatLenShortFromMm(dMm));
 
             // Joint spacing top callout
             DrawLine(x + 164, y - 16, x + 330, y - 16, Color.FromRgb(15, 118, 110), 1.5);
-            DrawText(x + 190, y - 34, $"L_max = {jointM:F2} m", 10.5, Color.FromRgb(15, 118, 110), true);
+            DrawText(x + 190, y - 34, $"L_max = {u.FormatJointFromM(jointM)}", 10.5, Color.FromRgb(15, 118, 110), true);
 
             // Subbase
             y += slabH;
@@ -347,18 +349,18 @@ namespace PavementDesignApp.Views
             DrawText(190, 150, "1.00", 10, Color.FromRgb(71, 85, 105));
             DrawText(340, 150, "2.0+", 10, Color.FromRgb(71, 85, 105));
 
-            // Needle pointer
+            var u = UnitSystemService.Instance;
             double frac = Math.Clamp(evap / 2.0, 0.0, 1.0);
             double px = 40 + frac * 320;
             DrawLine(px, 82, px, 152, Color.FromRgb(15, 23, 42), 3.5);
             DrawCircle(px, 82, 6, Color.FromRgb(15, 23, 42));
-            DrawText(Math.Clamp(px - 52, 20, 260), 54, $"E = {evap:F2} kg/m²/hr", 12.5, Color.FromRgb(15, 23, 42), true);
+            DrawText(Math.Clamp(px - 52, 20, 260), 54, $"E = {u.FormatEvapFromKg(evap)}", 12.5, Color.FromRgb(15, 23, 42), true);
 
             // Composite k visual box
             DrawBox(40, 205, 320, 110, Color.FromRgb(248, 250, 252), Color.FromRgb(203, 213, 225));
             DrawText(56, 218, ar ? "تحسين معامل رد فعل التربة k المكافئ:" : "Composite k-Value Enhancement:", 11.5, Color.FromRgb(30, 58, 138), true);
-            DrawText(56, 246, $"Subgrade k = {(a?.SubgradeKPci ?? 175):N0} pci  →  Composite k = {(a?.CompositeKPci ?? 230):N0} pci", 11, Color.FromRgb(15, 118, 110), true);
-            DrawText(56, 274, $"Metric: {(a?.CompositeKMpaPerM ?? 62.4):F1} MPa/m", 10.5, Color.FromRgb(71, 85, 105));
+            DrawText(56, 246, $"k_sg = {u.FormatKFromPci(a?.SubgradeKPci ?? 175)}  →  k_comp = {u.FormatKFromPci(a?.CompositeKPci ?? 230)}", 11, Color.FromRgb(15, 118, 110), true);
+            DrawText(56, 274, $"Dual: {(a?.CompositeKPci ?? 230):N0} pci  |  {(a?.CompositeKMpaPerM ?? 62.4):F1} MPa/m", 10.5, Color.FromRgb(71, 85, 105));
         }
 
         // 7. LCCA Cost Breakdown Visual

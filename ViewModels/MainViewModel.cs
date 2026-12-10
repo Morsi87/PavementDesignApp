@@ -34,6 +34,7 @@ public class MainViewModel : INotifyPropertyChanged
     private ActiveSection _activeSection = ActiveSection.Shc308;
 
     public LocalizationService Loc => LocalizationService.Instance;
+    public UnitSystemService Units => UnitSystemService.Instance;
     public SnackbarMessageQueue SnackbarMessageQueue { get; } = new(TimeSpan.FromSeconds(3));
 
     public MainViewModel()
@@ -45,6 +46,7 @@ public class MainViewModel : INotifyPropertyChanged
         ExportPdfCommand = new RelayCommand(ExportPdfDialog);
         ExportHtmlCommand = new RelayCommand(ExportHtmlDialog);
         ToggleLanguageCommand = new RelayCommand(ToggleLanguage);
+        ToggleUnitsCommand = new RelayCommand(ToggleUnits);
         OpenTrafficCommand = new RelayCommand(OpenTrafficEditor);
         ComputeCommand = new RelayCommand(RunActiveCalculation);
         ShowResultsCommand = new RelayCommand(() => ActiveSection = ActiveSection.Results);
@@ -57,6 +59,7 @@ public class MainViewModel : INotifyPropertyChanged
     public ICommand ExportPdfCommand { get; }
     public ICommand ExportHtmlCommand { get; }
     public ICommand ToggleLanguageCommand { get; }
+    public ICommand ToggleUnitsCommand { get; }
     public ICommand OpenTrafficCommand { get; }
     public ICommand ComputeCommand { get; }
     public ICommand ShowResultsCommand { get; }
@@ -127,6 +130,15 @@ public class MainViewModel : INotifyPropertyChanged
     {
         Loc.ToggleLanguage();
         StatusMessage = Loc.IsArabic ? "تم التحويل إلى اللغة العربية (RTL)." : "Switched to English (LTR).";
+    }
+
+    private void ToggleUnits()
+    {
+        Units.ToggleUnits();
+        StatusMessage = Loc.IsArabic
+            ? (Units.IsMetric ? "تم التحويل إلى النظام المتري (SI: mm, MPa, kN, °C)." : "تم التحويل إلى النظام الإمبراطوري (US: in, psi, kip, °F).")
+            : $"Switched display units to {Units.SystemDisplayName}.";
+        SnackbarMessageQueue.Enqueue(Units.UnitToggleLabel);
     }
 
     public void RunShc308Design()

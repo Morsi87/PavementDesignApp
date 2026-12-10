@@ -17,6 +17,7 @@ namespace PavementDesignApp.Views
             InitializeComponent();
             DataContextChanged += OnDataContextChanged;
             Loaded += (_, _) => RedrawAll();
+            Services.UnitSystemService.Instance.PropertyChanged += (_, _) => RedrawAll();
         }
 
         private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -158,9 +159,10 @@ namespace PavementDesignApp.Views
             Canvas.SetTop(rect, topY);
             canvas.Children.Add(rect);
 
+            var u = Services.UnitSystemService.Instance;
             var text = new TextBlock
             {
-                Text = thickness > 0 ? $"{label} — {thickness * 25.4:F0} mm ({thickness:F1} in)" : label,
+                Text = thickness > 0 ? $"{label} — {u.FormatLenFromIn(thickness)}" : label,
                 FontSize = 12,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = textBrush
@@ -177,7 +179,7 @@ namespace PavementDesignApp.Views
                 canvas.Children.Add(new Line { X1 = dimX, Y1 = topY, X2 = dimX, Y2 = topY + height, Stroke = dimBrush, StrokeThickness = 1.2 });
                 canvas.Children.Add(new Line { X1 = dimX - 4, Y1 = topY, X2 = dimX + 4, Y2 = topY, Stroke = dimBrush, StrokeThickness = 1.2 });
                 canvas.Children.Add(new Line { X1 = dimX - 4, Y1 = topY + height, X2 = dimX + 4, Y2 = topY + height, Stroke = dimBrush, StrokeThickness = 1.2 });
-                var dimText = new TextBlock { Text = $"{thickness * 25.4:F0} mm", FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = dimBrush };
+                var dimText = new TextBlock { Text = u.FormatLenShortFromIn(thickness), FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = dimBrush };
                 Canvas.SetLeft(dimText, dimX + 6);
                 Canvas.SetTop(dimText, topY + Math.Max(2, height / 2 - 7));
                 canvas.Children.Add(dimText);
