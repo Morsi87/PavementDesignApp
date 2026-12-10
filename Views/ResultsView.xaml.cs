@@ -50,14 +50,13 @@ namespace PavementDesignApp.Views
             if (r == null) return;
 
             double totalThickness = r.ACThickness + r.BaseThickness + r.SubbaseThickness;
-            double availableHeight = 140.0; // leave 32px for subgrade + 28px top/bottom margin
+            double availableHeight = 140.0;
             double scale = availableHeight / Math.Max(totalThickness, 8.0);
 
             double currentY = 14.0;
             double centerX = 300.0;
             double halfWidth = 220.0;
 
-            // Top to bottom: Asphalt Concrete -> Base -> Subbase -> Subgrade
             double acH = Math.Max(r.ACThickness * scale, 24.0);
             DrawLayer(FlexCanvas, centerX, halfWidth, currentY, acH,
                 Color.FromRgb(55, 65, 81), Brushes.White, "Asphalt Concrete", r.ACThickness);
@@ -93,7 +92,6 @@ namespace PavementDesignApp.Views
             double centerX = 300.0;
             double halfWidth = 220.0;
 
-            // Top to bottom: PCC Slab -> Subbase -> Subgrade
             double slabH = Math.Clamp(slabThickness * scale, 36.0, 90.0);
             DrawLayer(RigidCanvas, centerX, halfWidth, currentY, slabH,
                 Color.FromRgb(176, 190, 197), Brushes.Black, "PCC Slab", r.SlabThickness);

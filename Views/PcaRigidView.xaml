@@ -1,0 +1,105 @@
+<UserControl x:Class="PavementDesignApp.Views.PcaRigidView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
+        <StackPanel>
+            <TextBlock Text="PCA / STREETPAVE RIGID PAVEMENT INPUTS" Style="{StaticResource MaterialDesignHeadline6TextBlock}" Margin="0,0,0,16" />
+
+            <!-- Concrete & Subgrade -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="CONCRETE &amp; FOUNDATION" Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,8,0" md:HintAssist.Hint="Modulus of Rupture Sc' (psi)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding ModulusRupture, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Margin="8,0,0,0" md:HintAssist.Hint="Concrete Modulus Ec (psi)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding ConcreteModulus, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,8,0" md:HintAssist.Hint="Composite Subgrade k (pci)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding SubgradeK, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Margin="8,0,0,0" md:HintAssist.Hint="Poisson's Ratio μ"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding PoissonRatio, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                </StackPanel>
+            </md:Card>
+
+            <!-- Joints & Load Safety -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="JOINTS, SHOULDER &amp; SAFETY" Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <CheckBox Grid.Column="0" Content="Doweled Joints" IsChecked="{Binding HasDowels}" VerticalAlignment="Center" />
+                        <CheckBox Grid.Column="1" Content="Tied Concrete Shoulder" IsChecked="{Binding HasConcreteShoulder}" VerticalAlignment="Center" />
+                        <TextBox Grid.Column="2" Margin="8,0,0,0" md:HintAssist.Hint="Load Safety Factor (LSF)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding LoadSafetyFactor, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                    <TextBlock Text="LSF guidance: 1.0 (residential/parking), 1.1 (arterials/collectors), 1.2 (interstates/heavy industrial)."
+                               FontSize="11" Margin="0,8,0,0" Foreground="{DynamicResource MaterialDesignBodyLight}" />
+                </StackPanel>
+            </md:Card>
+
+            <!-- Axle Load Spectrum -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="AXLE LOAD SPECTRUM (FATIGUE &amp; EROSION)" Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,8,0" md:HintAssist.Hint="Single Axle Load (kips)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding SingleAxleLoadKips, StringFormat=N1, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Margin="8,0,0,0" md:HintAssist.Hint="Annual Single Axles (design lane)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding AnnualSingleAxles, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,8,0" md:HintAssist.Hint="Tandem Axle Load (kips)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding TandemAxleLoadKips, StringFormat=N1, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Margin="8,0,0,0" md:HintAssist.Hint="Annual Tandem Axles (design lane)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding AnnualTandemAxles, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,8,0" md:HintAssist.Hint="Design Period (years)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding DesignPeriodYears, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Margin="8,0,0,0" md:HintAssist.Hint="Annual Traffic Growth (%)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding GrowthRate, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                </StackPanel>
+            </md:Card>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

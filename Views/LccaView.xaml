@@ -1,0 +1,117 @@
+<UserControl x:Class="PavementDesignApp.Views.LccaView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
+        <StackPanel>
+            <TextBlock Text="LIFE-CYCLE COST ANALYSIS (LCCA — FHWA REALCOST)" Style="{StaticResource MaterialDesignHeadline6TextBlock}" Margin="0,0,0,16" />
+
+            <!-- Economic & Geometry Parameters -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="PROJECT GEOMETRY &amp; ECONOMICS" Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,8,0" md:HintAssist.Hint="Analysis Period (years)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding AnalysisPeriodYears, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Margin="8,0,0,0" md:HintAssist.Hint="Real Discount Rate (%)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding DiscountRatePercent, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,8,0" md:HintAssist.Hint="Total Lane-Miles"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding LaneMiles, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Margin="8,0,0,0" md:HintAssist.Hint="Lane Width (ft)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding LaneWidthFt, StringFormat=N1, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                </StackPanel>
+            </md:Card>
+
+            <!-- Flexible Unit Costs -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="FLEXIBLE PAVEMENT COSTS" Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,8,0" md:HintAssist.Hint="AC ($/sq.yd-in)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding AcCostPerSqYdIn, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Margin="4,0,4,0" md:HintAssist.Hint="Base ($/sq.yd-in)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding BaseCostPerSqYdIn, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="2" Margin="8,0,0,0" md:HintAssist.Hint="Subbase ($/sq.yd-in)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding SubbaseCostPerSqYdIn, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,8,0" md:HintAssist.Hint="Rehab Cycle (yrs)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding FlexibleRehabYear, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Margin="4,0,4,0" md:HintAssist.Hint="Rehab Cost ($/sq.yd)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding FlexibleRehabCostPerSqYd, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="2" Margin="8,0,0,0" md:HintAssist.Hint="Annual Maint ($/lane-mi)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding FlexibleAnnualMaintPerLaneMile, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                </StackPanel>
+            </md:Card>
+
+            <!-- Rigid Unit Costs -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="RIGID PAVEMENT COSTS" Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,8,0" md:HintAssist.Hint="PCC Slab ($/sq.yd-in)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding PccCostPerSqYdIn, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Margin="8,0,0,0" md:HintAssist.Hint="Subbase Lump ($/sq.yd)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding RigidSubbaseCostPerSqYd, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,8,0" md:HintAssist.Hint="Rehab Cycle (yrs)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding RigidRehabYear, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Margin="4,0,4,0" md:HintAssist.Hint="Rehab Cost ($/sq.yd)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding RigidRehabCostPerSqYd, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="2" Margin="8,0,0,0" md:HintAssist.Hint="Annual Maint ($/lane-mi)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding RigidAnnualMaintPerLaneMile, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                    <TextBlock Text="Click 'Compute Design' to evaluate NPV, EUAC, and Salvage Value comparing Flexible vs. Rigid AASHTO 93 sections."
+                               FontSize="11" Margin="0,8,0,0" Foreground="{DynamicResource MaterialDesignBodyLight}" TextWrapping="Wrap" />
+                </StackPanel>
+            </md:Card>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

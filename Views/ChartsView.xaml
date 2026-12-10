@@ -1,0 +1,42 @@
+<UserControl x:Class="PavementDesignApp.Views.ChartsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,16">
+                <TextBlock Text="DESIGN SENSITIVITY CHARTS" Style="{StaticResource MaterialDesignHeadline6TextBlock}" VerticalAlignment="Center" />
+                <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Content="Refresh Charts"
+                        Style="{StaticResource MaterialDesignOutlinedButton}"
+                        Click="RefreshCharts_Click" />
+            </DockPanel>
+
+            <!-- Chart 1: Flexible SN vs W18 -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="AASHTO 1993 FLEXIBLE — REQUIRED SN vs. DESIGN ESAL (W18)"
+                               Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,8" />
+                    <Canvas x:Name="FlexChartCanvas" Width="740" Height="230" HorizontalAlignment="Center" />
+                </StackPanel>
+            </md:Card>
+
+            <!-- Chart 2: Rigid Slab D vs Subgrade k -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="AASHTO 1993 RIGID — SLAB THICKNESS D (in) vs. SUBGRADE k (pci)"
+                               Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,8" />
+                    <Canvas x:Name="RigidChartCanvas" Width="740" Height="230" HorizontalAlignment="Center" />
+                </StackPanel>
+            </md:Card>
+
+            <!-- Chart 3: LCCA Cost Comparison -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="LCCA — INITIAL COST vs. TOTAL NPV (FLEXIBLE vs. RIGID)"
+                               Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,8" />
+                    <Canvas x:Name="LccaChartCanvas" Width="740" Height="210" HorizontalAlignment="Center" />
+                </StackPanel>
+            </md:Card>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

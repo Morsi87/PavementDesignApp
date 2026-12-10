@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using PavementDesignApp.ViewModels;
 
 namespace PavementDesignApp;
