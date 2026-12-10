@@ -16,6 +16,7 @@ public enum ActiveSection
     Shc308,
     AxleLoad,
     Geogrid,
+    PaveDesigner,
     Flexible,
     Rigid,
     PcaRigid,
@@ -92,6 +93,7 @@ public class MainViewModel : INotifyPropertyChanged
     public bool IsShc308 { get => ActiveSection == ActiveSection.Shc308; set { if (value) ActiveSection = ActiveSection.Shc308; } }
     public bool IsAxleLoad { get => ActiveSection == ActiveSection.AxleLoad; set { if (value) ActiveSection = ActiveSection.AxleLoad; } }
     public bool IsGeogrid { get => ActiveSection == ActiveSection.Geogrid; set { if (value) ActiveSection = ActiveSection.Geogrid; } }
+    public bool IsPaveDesigner { get => ActiveSection == ActiveSection.PaveDesigner; set { if (value) ActiveSection = ActiveSection.PaveDesigner; } }
     public bool IsFlexible { get => ActiveSection == ActiveSection.Flexible; set { if (value) ActiveSection = ActiveSection.Flexible; } }
     public bool IsRigid { get => ActiveSection == ActiveSection.Rigid; set { if (value) ActiveSection = ActiveSection.Rigid; } }
     public bool IsPcaRigid { get => ActiveSection == ActiveSection.PcaRigid; set { if (value) ActiveSection = ActiveSection.PcaRigid; } }
@@ -109,13 +111,14 @@ public class MainViewModel : INotifyPropertyChanged
     public Shc308Result? ShcResult => Project.Shc308Result;
     public AxleLoadResult? AxleResult => Project.AxleLoadResult;
     public GeogridResult? GeogridResult => Project.GeogridResult;
+    public PavementDesignerResult? PaveDesignerResult => Project.PaveDesignerResult;
     public FlexibleResult? FlexResult => Project.FlexibleResult;
     public RigidResult? RigidResult => Project.RigidResult;
     public PcaRigidResult? PcaResult => Project.PcaRigidResult;
     public MepdgLiteResult? MepdgResult => Project.MepdgLiteResult;
     public LccaResult? LccaResult => Project.LccaResult;
 
-    public bool HasNoResults => ShcResult == null && AxleResult == null && GeogridResult == null && FlexResult == null && RigidResult == null && PcaResult == null && MepdgResult == null && LccaResult == null;
+    public bool HasNoResults => ShcResult == null && AxleResult == null && GeogridResult == null && PaveDesignerResult == null && FlexResult == null && RigidResult == null && PcaResult == null && MepdgResult == null && LccaResult == null;
 
     private void ToggleLanguage()
     {
@@ -208,6 +211,18 @@ public class MainViewModel : INotifyPropertyChanged
         SnackbarMessageQueue.Enqueue(Loc.IsArabic ? "تم إكمال تصميم التسليح بالجيوجريد (NAUE)." : "Geogrid / NAUE design computed.");
     }
 
+    public void RunPavementDesigner()
+    {
+        Project.PaveDesignerResult = PavementDesignerEngine.Design(Project.PaveDesigner);
+        RefreshResults();
+        ActiveSection = ActiveSection.Results;
+        var pd = Project.PaveDesignerResult;
+        StatusMessage = Loc.IsArabic
+            ? $"تم التصميم ({pd.ProjectTypeLabel}) — سماكة البلاطة {pd.RequiredThicknessMm:F0} مم ({pd.RequiredThicknessIn:F1} بوصة) | فواصل {pd.MaxJointSpacingM:F2} م | {pd.DowelRecommendation}."
+            : $"{pd.ProjectTypeLabel} complete — Slab D = {pd.RequiredThicknessMm:F0} mm ({pd.RequiredThicknessIn:F1} in) | Max Joint = {pd.MaxJointSpacingM:F2} m ({pd.MaxJointSpacingFt:F1} ft) | {pd.DowelRecommendation}.";
+        SnackbarMessageQueue.Enqueue(Loc.IsArabic ? "تم إكمال تصميم الرصف الخرساني (ACI 330 / ACPA)." : "PavementDesigner calculation complete.");
+    }
+
     public void RunActiveCalculation()
     {
         switch (ActiveSection)
@@ -215,6 +230,7 @@ public class MainViewModel : INotifyPropertyChanged
             case ActiveSection.Shc308: RunShc308Design(); break;
             case ActiveSection.AxleLoad: RunAxleLoadCalculation(); break;
             case ActiveSection.Geogrid: RunGeogridDesign(); break;
+            case ActiveSection.PaveDesigner: RunPavementDesigner(); break;
             case ActiveSection.Flexible: RunFlexibleDesign(); break;
             case ActiveSection.Rigid: RunRigidDesign(); break;
             case ActiveSection.PcaRigid: RunPcaRigidDesign(); break;
@@ -380,6 +396,7 @@ public class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(IsShc308));
         OnPropertyChanged(nameof(IsAxleLoad));
         OnPropertyChanged(nameof(IsGeogrid));
+        OnPropertyChanged(nameof(IsPaveDesigner));
         OnPropertyChanged(nameof(IsFlexible));
         OnPropertyChanged(nameof(IsRigid));
         OnPropertyChanged(nameof(IsPcaRigid));
@@ -394,6 +411,7 @@ public class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(ShcResult));
         OnPropertyChanged(nameof(AxleResult));
         OnPropertyChanged(nameof(GeogridResult));
+        OnPropertyChanged(nameof(PaveDesignerResult));
         OnPropertyChanged(nameof(FlexResult));
         OnPropertyChanged(nameof(RigidResult));
         OnPropertyChanged(nameof(PcaResult));

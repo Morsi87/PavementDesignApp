@@ -273,6 +273,15 @@ public static class ReportExporter
             sb.AppendLine("</table>");
         }
 
+        if (p.PaveDesignerResult is { } pd)
+        {
+            sb.AppendLine($"<h2>{(ar ? "9. تصميم الرصف الخرساني (ACI 330 مواقف · ACPA شوارع · Intermodal ساحات صناعية)" : "9. Concrete Pavement Design (PavementDesigner: ACI 330 · ACPA StreetPave · Intermodal)")}</h2>");
+            sb.AppendLine("<table>");
+            sb.AppendLine($"<tr><th>{(ar ? "النوع / الفئة" : "Project Type / Category")}</th><th>{(ar ? "سماكة البلاطة D" : "PCC Slab D")}</th><th>{(ar ? "معامل k المكافئ" : "Composite k")}</th><th>{(ar ? "أقصى تباعد فواصل" : "Max Joint Spacing")}</th><th>{(ar ? "قضبان نقل الحمل (Dowels)" : "Dowel Specification")}</th><th>{(ar ? "الإجهاد / الكلال" : "Stress / Fatigue")}</th></tr>");
+            sb.AppendLine($"<tr><td>{E(pd.ProjectTypeLabel)}<br/><small>{E(pd.CategoryLabel)}</small></td><td><strong>{pd.RequiredThicknessMm:F0} mm ({pd.RequiredThicknessIn:F1} in)</strong></td><td>{pd.CompositeKPci:N0} pci</td><td>{pd.MaxJointSpacingM:F2} m ({pd.MaxJointSpacingFt:F1} ft)</td><td>{E(pd.DowelRecommendation)}</td><td>{pd.CriticalStressPsi:F0} psi ({pd.FatigueDamagePct:F1}%)</td></tr>");
+            sb.AppendLine("</table>");
+        }
+
         // ===== SIGN-OFF BLOCK =====
         sb.AppendLine("<div class='signoff'>");
         sb.AppendLine($"<h2>{(ar ? "الاعتماد والتوقيعات" : "Approval & Sign-Off")}</h2>");

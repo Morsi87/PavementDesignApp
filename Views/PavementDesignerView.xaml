@@ -1,0 +1,122 @@
+<UserControl x:Class="PavementDesignApp.Views.PavementDesignerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:models="clr-namespace:PavementDesignApp.Models"
+             xmlns:svc="clr-namespace:PavementDesignApp.Services"
+             xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <UserControl.Resources>
+        <ObjectDataProvider x:Key="ProjectTypeValues" MethodName="GetValues" ObjectType="{x:Type sys:Enum}">
+            <ObjectDataProvider.MethodParameters>
+                <x:Type TypeName="models:PavementDesignerType" />
+            </ObjectDataProvider.MethodParameters>
+        </ObjectDataProvider>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
+        <StackPanel>
+            <TextBlock Text="{Binding [PaveDesignerHeader], Source={x:Static svc:LocalizationService.Instance}}"
+                       Style="{StaticResource MaterialDesignHeadline6TextBlock}" Margin="0,0,0,16" TextWrapping="Wrap" />
+
+            <!-- Project Type & Preset -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="{Binding [PaveDesignerTypeCard], Source={x:Static svc:LocalizationService.Instance}}"
+                               Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.5*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox Grid.Column="0" x:Name="PresetCombo" Margin="0,0,8,0"
+                                  md:HintAssist.Hint="Category / Equipment Preset (Parking / Street / Intermodal)"
+                                  Style="{StaticResource MaterialDesignFloatingHintComboBox}"
+                                  SelectedItem="{Binding CategoryPreset, Mode=TwoWay}"
+                                  SelectionChanged="PresetCombo_SelectionChanged" />
+                        <ComboBox Grid.Column="1" Margin="8,0,0,0"
+                                  md:HintAssist.Hint="Project Mode"
+                                  Style="{StaticResource MaterialDesignFloatingHintComboBox}"
+                                  ItemsSource="{Binding Source={StaticResource ProjectTypeValues}}"
+                                  SelectedItem="{Binding ProjectType, Mode=TwoWay}" />
+                    </Grid>
+                </StackPanel>
+            </md:Card>
+
+            <!-- Concrete, Subgrade, Subbase & Joints -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="{Binding [PaveDesignerMatCard], Source={x:Static svc:LocalizationService.Instance}}"
+                               Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,8,0" md:HintAssist.Hint="Subgrade CBR (%)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding SubgradeCbr, StringFormat=N1, UpdateSourceTrigger=PropertyChanged}" />
+                        <ComboBox Grid.Column="1" x:Name="SubbaseCombo" Margin="4,0,4,0" md:HintAssist.Hint="Subbase Layer"
+                                  Style="{StaticResource MaterialDesignFloatingHintComboBox}"
+                                  SelectedItem="{Binding SubbaseType, Mode=TwoWay}" />
+                        <TextBox Grid.Column="2" Margin="8,0,0,0" md:HintAssist.Hint="Flexural Strength Sc' (psi)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding FlexuralStrengthSc, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,8,0" md:HintAssist.Hint="Concrete Modulus Ec (psi)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding ConcreteModulusEc, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                        <CheckBox Grid.Column="1" Margin="8,8,0,0" Content="Edge Support (Curb / Tied Shoulder)" IsChecked="{Binding HasEdgeSupport}" VerticalAlignment="Center" />
+                        <CheckBox Grid.Column="2" Margin="8,8,0,0" Content="Doweled Joints" IsChecked="{Binding HasDowels}" VerticalAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+            </md:Card>
+
+            <!-- Loading & Reliability -->
+            <md:Card Margin="0,0,0,16" UniformCornerRadius="8">
+                <StackPanel Margin="16">
+                    <TextBlock Text="{Binding [PaveDesignerLoadCard], Source={x:Static svc:LocalizationService.Instance}}"
+                               Style="{StaticResource MaterialDesignSubtitle1TextBlock}" Margin="0,0,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,8,0" md:HintAssist.Hint="Daily Trucks ADTT (Parking / Street)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding DailyTrucksAdtt, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Margin="4,0,4,0" md:HintAssist.Hint="Design Life (years)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding DesignLifeYears, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="2" Margin="8,0,0,0" md:HintAssist.Hint="Reliability R (%)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding Reliability, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0,0,8,0" md:HintAssist.Hint="Intermodal Heavy Wheel Load (kips)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding HeavyWheelLoadKips, StringFormat=N1, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Margin="4,0,4,0" md:HintAssist.Hint="Intermodal Tire Pressure (psi)"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding TirePressurePsi, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="2" Margin="8,0,0,0" md:HintAssist.Hint="Intermodal Total Passes"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 Text="{Binding TotalHeavyPasses, StringFormat=N0, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                </StackPanel>
+            </md:Card>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

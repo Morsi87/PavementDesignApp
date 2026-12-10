@@ -520,6 +520,72 @@ public class GeogridResult
     public List<string> Notes { get; set; } = new();
 }
 
+public enum PavementDesignerType
+{
+    ParkingLot_ACI330,
+    StreetRoad_StreetPave,
+    Intermodal_Industrial
+}
+
+public class PavementDesignerInputs : INotifyPropertyChanged
+{
+    private PavementDesignerType _projectType = PavementDesignerType.ParkingLot_ACI330;
+    private string _categoryPreset = "Parking Cat C — Commercial / Bus & Delivery (ADTT 100)";
+    private string _subbaseType = "Granular Subbase (150 mm)";
+    private double _subgradeCbr = 8.0;
+    private double _flexuralStrengthSc = 650.0;      // Sc' (psi)
+    private double _concreteModulusEc = 4000000.0;   // Ec (psi)
+    private int _designLifeYears = 20;
+    private double _reliability = 85.0;              // %
+    private double _allowableCrackedPct = 15.0;      // % cracked slabs (StreetPave)
+    private bool _hasEdgeSupport = true;             // Curb & gutter / tied shoulder
+    private bool _hasDowels = false;
+    private double _dailyTrucksAdtt = 100.0;         // For Parking / Street
+    private double _heavyWheelLoadKips = 25.0;       // For Intermodal / Forklift / Reach Stacker
+    private double _tirePressurePsi = 120.0;         // For Intermodal
+    private double _totalHeavyPasses = 100000;       // For Intermodal
+
+    public PavementDesignerType ProjectType { get => _projectType; set { _projectType = value; OnPropertyChanged(); } }
+    public string CategoryPreset { get => _categoryPreset; set { _categoryPreset = value; OnPropertyChanged(); } }
+    public string SubbaseType { get => _subbaseType; set { _subbaseType = value; OnPropertyChanged(); } }
+    public double SubgradeCbr { get => _subgradeCbr; set { _subgradeCbr = value; OnPropertyChanged(); } }
+    public double FlexuralStrengthSc { get => _flexuralStrengthSc; set { _flexuralStrengthSc = value; OnPropertyChanged(); } }
+    public double ConcreteModulusEc { get => _concreteModulusEc; set { _concreteModulusEc = value; OnPropertyChanged(); } }
+    public int DesignLifeYears { get => _designLifeYears; set { _designLifeYears = value; OnPropertyChanged(); } }
+    public double Reliability { get => _reliability; set { _reliability = value; OnPropertyChanged(); } }
+    public double AllowableCrackedPct { get => _allowableCrackedPct; set { _allowableCrackedPct = value; OnPropertyChanged(); } }
+    public bool HasEdgeSupport { get => _hasEdgeSupport; set { _hasEdgeSupport = value; OnPropertyChanged(); } }
+    public bool HasDowels { get => _hasDowels; set { _hasDowels = value; OnPropertyChanged(); } }
+    public double DailyTrucksAdtt { get => _dailyTrucksAdtt; set { _dailyTrucksAdtt = value; OnPropertyChanged(); } }
+    public double HeavyWheelLoadKips { get => _heavyWheelLoadKips; set { _heavyWheelLoadKips = value; OnPropertyChanged(); } }
+    public double TirePressurePsi { get => _tirePressurePsi; set { _tirePressurePsi = value; OnPropertyChanged(); } }
+    public double TotalHeavyPasses { get => _totalHeavyPasses; set { _totalHeavyPasses = value; OnPropertyChanged(); } }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    protected void OnPropertyChanged([CallerMemberName] string? name = null)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+}
+
+public class PavementDesignerResult
+{
+    public string ProjectTypeLabel { get; set; } = "";
+    public string CategoryLabel { get; set; } = "";
+    public double CompositeKPci { get; set; }
+    public double RadiusOfRelativeStiffnessIn { get; set; }
+    public double RequiredThicknessIn { get; set; }
+    public double RequiredThicknessMm { get; set; }
+    public double MaxJointSpacingFt { get; set; }
+    public double MaxJointSpacingM { get; set; }
+    public string DowelRecommendation { get; set; } = "";
+    public double CriticalStressPsi { get; set; }
+    public double StressRatio { get; set; }
+    public double FatigueDamagePct { get; set; }
+    public double ErosionDamagePct { get; set; }
+    public string GoverningCriterion { get; set; } = "";
+    public bool MeetsCriteria { get; set; }
+    public List<string> Notes { get; set; } = new();
+}
+
 public class PavementProject
 {
     public string ProjectName { get; set; } = "New Pavement Design";
@@ -541,6 +607,7 @@ public class PavementProject
     public Shc308Inputs Shc308 { get; set; } = new();
     public AxleLoadInputs AxleLoad { get; set; } = new();
     public GeogridInputs Geogrid { get; set; } = new();
+    public PavementDesignerInputs PaveDesigner { get; set; } = new();
 
     public FlexibleResult? FlexibleResult { get; set; }
     public RigidResult? RigidResult { get; set; }
@@ -550,4 +617,5 @@ public class PavementProject
     public Shc308Result? Shc308Result { get; set; }
     public AxleLoadResult? AxleLoadResult { get; set; }
     public GeogridResult? GeogridResult { get; set; }
+    public PavementDesignerResult? PaveDesignerResult { get; set; }
 }
